@@ -223,6 +223,34 @@ body{background:#fbfaf5}
     </div>
   </div>
 
+  <!-- MODAL: LOGOUT CONFIRMATION -->
+  <div id="logoutModal" class="hidden fixed inset-0 z-[85] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('logoutModal')">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-gray-100">
+      <div class="px-5 py-4 border-b bg-gradient-to-r from-red-900 to-red-800 text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-sm font-extrabold">!</span>
+          <h3 class="font-extrabold text-sm sm:text-base">Konfirmasi Logout</h3>
+        </div>
+        <button onclick="closeModal('logoutModal')" class="w-7 h-7 rounded-full hover:bg-white/20 text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-gray-700 leading-relaxed">Apakah Anda yakin ingin keluar dari sesi Store Mode saat ini?</p>
+        <div class="bg-red-50 border border-red-100 rounded-xl p-3 flex items-center gap-3">
+          <div id="logoutAvatar" class="w-9 h-9 shrink-0 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center">ST</div>
+          <div class="min-w-0">
+            <div id="logoutStoreName" class="text-sm font-extrabold text-gray-900 truncate">Store</div>
+            <div id="logoutPeriod" class="text-[11px] font-semibold text-red-800 truncate">-</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-gray-500">Anda perlu memilih tahun, bulan, dan store kembali saat login berikutnya.</p>
+      </div>
+      <div class="px-5 py-3.5 border-t bg-gray-50 flex gap-2 justify-end">
+        <button type="button" onclick="closeModal('logoutModal')" class="px-4 py-2 rounded-xl border bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100 transition">Batal</button>
+        <button type="button" id="btnConfirmLogout" onclick="executeLogout()" class="px-4 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-bold shadow-sm transition">Ya, Logout</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: INTITO ADD / EDIT (MULTI ITEM) -->
   <div id="titoModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
@@ -419,6 +447,9 @@ body{background:#fbfaf5}
           <button onclick="switchTab('proses')" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Proses</span></button>
           <button onclick="switchTab('daily')" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Daily SO</span></button>
           <button onclick="switchTab('kitchen')" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Kitchen SO</span></button>
+          <div class="pt-2 pb-1 px-3 text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Laporan (View Only)</div>
+          <button onclick="switchTab('variance')" data-tab="variance" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Variance</span><span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span></button>
+          <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Penyusutan</span><span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span></button>
         </nav>
       </div>
       <div class="border-t pt-4">
@@ -429,7 +460,7 @@ body{background:#fbfaf5}
             <div id="sidePeriod" class="text-[11px] text-gray-500 truncate">-</div>
           </div>
         </div>
-        <button onclick="logout()" class="w-full py-2 rounded-xl border text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">Logout / Ganti Periode</button>
+        <button onclick="askLogout()" class="w-full py-2 rounded-xl border text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">Logout / Ganti Periode</button>
       </div>
     </aside>
 
@@ -453,7 +484,7 @@ body{background:#fbfaf5}
           </button>
           <span id="lastSyncLabel" class="hidden sm:inline text-[11px] font-semibold text-gray-500"></span>
           <button id="btnRefreshAll" onclick="refreshCurrentSheet(this)" class="bg-white border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-60 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition">↻ Refresh Dashboard</button>
-          <button onclick="logout()" class="md:hidden bg-white border rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
+          <button onclick="askLogout()" class="md:hidden bg-white border rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
         </div>
       </header>
 
@@ -664,17 +695,103 @@ body{background:#fbfaf5}
           </div>
         </section>
 
+        <!-- TAB: VARIANCE - USAGE (VIEW ONLY) -->
+        <section id="tab-variance" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-red-900 text-white">View Only</span>
+                <span class="text-xs font-semibold text-gray-600">Sumber: Sheet <b id="varianceSheetName" class="text-gray-800">Variance - Usage</b></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-r"></span>Merah</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-y"></span>Kuning</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-g"></span>Hijau</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-n"></span>Putih/Nol</span>
+                <button onclick="resetAnalyticsFilter('variance')" class="border px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 justify-between">
+              <div class="flex flex-wrap gap-1.5" id="varianceCatChips"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="varianceFrom" type="number" min="1" max="31" value="1" onchange="renderVarianceMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="Dari Tgl">
+                <span class="text-xs text-gray-400">s/d</span>
+                <input id="varianceTo" type="number" min="1" max="31" value="31" onchange="renderVarianceMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="S/d Tgl">
+                <select id="varianceLampFilter" onchange="renderVarianceMatrix()" class="border rounded-lg px-2 py-1 text-xs font-semibold">
+                  <option value="">Semua Lamp</option>
+                  <option value="r">Lamp Merah</option>
+                  <option value="y">Lamp Kuning</option>
+                  <option value="g">Lamp Hijau</option>
+                  <option value="n">Putih / Nol</option>
+                </select>
+                <input id="varianceSearch" oninput="renderVarianceMatrix()" placeholder="Cari SKU / item..." class="border rounded-xl px-3 py-1.5 text-xs">
+              </div>
+            </div>
+          </div>
+          <div id="varianceKpi" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+            <div id="varianceBodyWrap" class="matrix-wrap">
+              <table class="matrix-table vp-table w-full" id="varianceMatrixTable"></table>
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-500">Halaman ini bersifat view-only (hanya baca) dan menampilkan seluruh data langsung dari Google Sheet Variance - Usage.</p>
+        </section>
+
+        <!-- TAB: PENYUSUTAN (VIEW ONLY) -->
+        <section id="tab-penyusutan" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-red-900 text-white">View Only</span>
+                <span class="text-xs font-semibold text-gray-600">Sumber: Sheet <b id="penyusutanSheetName" class="text-gray-800">Penyusutan</b></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-gray-600">
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-r"></span>Merah</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-y"></span>Kuning</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-g"></span>Hijau</span>
+                <span class="inline-flex items-center gap-1"><span class="vp-lamp-dot vp-lamp-n"></span>Putih/Nol</span>
+                <button onclick="resetAnalyticsFilter('penyusutan')" class="border px-3 py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 justify-between">
+              <div class="flex flex-wrap gap-1.5" id="penyusutanCatChips"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="penyusutanFrom" type="number" min="1" max="31" value="1" onchange="renderPenyusutanMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="Dari Tgl">
+                <span class="text-xs text-gray-400">s/d</span>
+                <input id="penyusutanTo" type="number" min="1" max="31" value="31" onchange="renderPenyusutanMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="S/d Tgl">
+                <select id="penyusutanLampFilter" onchange="renderPenyusutanMatrix()" class="border rounded-lg px-2 py-1 text-xs font-semibold">
+                  <option value="">Semua Lamp</option>
+                  <option value="r">Lamp Merah</option>
+                  <option value="y">Lamp Kuning</option>
+                  <option value="g">Lamp Hijau</option>
+                  <option value="n">Putih / Nol</option>
+                </select>
+                <input id="penyusutanSearch" oninput="renderPenyusutanMatrix()" placeholder="Cari SKU / item..." class="border rounded-xl px-3 py-1.5 text-xs">
+              </div>
+            </div>
+          </div>
+          <div id="penyusutanKpi" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+            <div id="penyusutanBodyWrap" class="matrix-wrap">
+              <table class="matrix-table vp-table w-full" id="penyusutanMatrixTable"></table>
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-500">Halaman ini bersifat view-only (hanya baca) dan menampilkan seluruh data langsung dari Google Sheet Penyusutan.</p>
+        </section>
+
       </div>
     </main>
 
     <!-- MOBILE BOTTOM NAV -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around py-2 z-30 text-[10px] font-semibold">
-      <button onclick="switchTab('dashboard')" class="flex flex-col items-center"><span>Home</span></button>
-      <button onclick="switchTab('tito')" class="flex flex-col items-center"><span>In Tito</span></button>
-      <button onclick="switchTab('waste')" class="flex flex-col items-center"><span>Waste</span></button>
-      <button onclick="switchTab('proses')" class="flex flex-col items-center"><span>Proses</span></button>
-      <button onclick="switchTab('daily')" class="flex flex-col items-center"><span>Daily SO</span></button>
-      <button onclick="switchTab('kitchen')" class="flex flex-col items-center"><span>Kitchen</span></button>
+    <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex items-center overflow-x-auto px-1.5 py-2 gap-1 z-30 text-[10px] font-semibold">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Home</span></button>
+      <button onclick="switchTab('tito')" data-tab="tito" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>In Tito</span></button>
+      <button onclick="switchTab('waste')" data-tab="waste" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Waste</span></button>
+      <button onclick="switchTab('proses')" data-tab="proses" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Proses</span></button>
+      <button onclick="switchTab('daily')" data-tab="daily" class="shrink-0 flex-1 min-w-[58px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Daily SO</span></button>
+      <button onclick="switchTab('kitchen')" data-tab="kitchen" class="shrink-0 flex-1 min-w-[58px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Kitchen</span></button>
+      <button onclick="switchTab('variance')" data-tab="variance" class="shrink-0 flex-1 min-w-[60px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Variance</span></button>
+      <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="shrink-0 flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Penyusutan</span></button>
     </nav>
   </div>
 
@@ -718,10 +835,48 @@ body{background:#fbfaf5}
     vertical-align: middle;
   }
   .so-cell:hover .so-val { border-color: #b91c1c; }
+  /* Variance & Penyusutan View-Only Matrix (Theme-Matched) */
+  .nav-active .nav-view-pill, .nav-active-purple .nav-view-pill, .nav-active-orange .nav-view-pill {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .vp-table thead tr + tr th { top: 30px; font-size: 10px; font-weight: 700; }
+  .vp-table .vp-sticky-c1 { position: sticky; left: 0; z-index: 15; background: #fff; min-width: 92px; max-width: 92px; }
+  .vp-table .vp-sticky-c2 { position: sticky; left: 92px; z-index: 15; background: #fff; min-width: 150px; max-width: 150px; }
+  .vp-table .vp-sticky-c3 { position: sticky; left: 242px; z-index: 15; background: #f8fafc; min-width: 64px; max-width: 64px; border-right: 2px solid #cbd5e1 !important; }
+  .vp-table thead .vp-sticky-c1, .vp-table thead .vp-sticky-c2, .vp-table thead .vp-sticky-c3 { z-index: 40; }
+  .vp-table td { font-variant-numeric: tabular-nums; }
+  .vp-table tbody tr:hover > td { background-color: #fffbeb; }
+  .vp-table tbody tr.vp-cat-row > td {
+    background: #fef2f2 !important;
+    border-top: 2px solid #fecaca;
+    border-bottom: 1px solid #fca5a5;
+    color: #7f1d1d;
+  }
+  .vp-cat-sticky { position: sticky; left: 0; z-index: 16; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .vp-alert { background-color: #fee2e2 !important; color: #991b1b; font-weight: 700; }
+  .vp-ok { background-color: #ecfdf5 !important; color: #065f46; font-weight: 600; }
+  .vp-zero { color: #6b7280; }
+  .vp-day-alt { background-color: #fafaf9; }
+  .vp-lamp-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    vertical-align: middle;
+    box-shadow: inset 0 -2px 3px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.08);
+  }
+  .vp-lamp-r { background: radial-gradient(circle at 35% 30%, #fca5a5, #dc2626 70%, #991b1b); }
+  .vp-lamp-y { background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 70%, #a16207); }
+  .vp-lamp-g { background: radial-gradient(circle at 35% 30%, #86efac, #16a34a 70%, #166534); }
+  .vp-lamp-n { background: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0 70%, #94a3b8); }
+  .vp-lamp-u { background: radial-gradient(circle at 35% 30%, #ddd6fe, #7c3aed 70%, #4c1d95); }
+  .mob-nav-active { background: #fef2f2; color: #9d2208 !important; font-weight: 800; }
 </style>
 <script>
   const SESSION_KEY = 'ja_session';
   const SNAP_PREFIX = 'ja_snap_v2_';
+  const VP_SNAP_PREFIX = 'ja_vp_v1_';
   const AUTOSYNC_KEY = 'ja_autosync_on';
   function readAutoSyncPref() {
     try { return localStorage.getItem(AUTOSYNC_KEY) !== '0'; } catch (e) { return true; }
@@ -732,16 +887,18 @@ body{background:#fbfaf5}
     masterItems: [], pendingDel: null,
     dailyMatrix: null, dailyCat: 'SEMUA',
     kitMatrix: null,
+    varianceMatrix: null, varianceCat: 'SEMUA', varianceErr: '', varianceLoading: false,
+    penyusutanMatrix: null, penyusutanCat: 'SEMUA', penyusutanErr: '', penyusutanLoading: false,
     titoRows: [], prosRows: [], wasteRows: [],
     activeNoteCtx: null, highlightTarget: null,
     hasData: false, activeSO: null, wasteExCache: null,
     autoSyncOn: readAutoSyncPref()
   };
   let P = {}, O = { store: [], remark: [], prosKat: [], contoh: [] }, dashNotes = [], imgToken = 0;
-  const dirty = { dashboard: true, tito: true, waste: true, proses: true, daily: true, kitchen: true };
+  const dirty = { dashboard: true, tito: true, waste: true, proses: true, daily: true, kitchen: true, variance: true, penyusutan: true };
   let bootPromise = null, autoSyncTimer = null, isSyncingNow = false;
-  const TAB_LABELS = { dashboard: 'Dashboard', tito: 'In Tito', waste: 'Waste', proses: 'Proses', daily: 'Daily SO', kitchen: 'Kitchen SO' };
-  const lastHash = { dashboard: '', tito: '', waste: '', proses: '', daily: '', kitchen: '' };
+  const TAB_LABELS = { dashboard: 'Dashboard', tito: 'In Tito', waste: 'Waste', proses: 'Proses', daily: 'Daily SO', kitchen: 'Kitchen SO', variance: 'Variance', penyusutan: 'Penyusutan' };
+  const lastHash = { dashboard: '', tito: '', waste: '', proses: '', daily: '', kitchen: '', variance: '', penyusutan: '' };
 
   const $ = id => document.getElementById(id);
   const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
@@ -751,7 +908,9 @@ body{background:#fbfaf5}
     waste: ['getWasteAll', 'wasteRows', () => renderWaste()],
     proses: ['getProsesAll', 'prosRows', () => renderProses()],
     daily: ['getDailySOMatrix', 'dailyMatrix', () => { chips(); renderDailyMatrix(); }],
-    kitchen: ['getKitchenSOMatrix', 'kitMatrix', () => renderKitchenMatrix()]
+    kitchen: ['getKitchenSOMatrix', 'kitMatrix', () => renderKitchenMatrix()],
+    variance: ['getVarianceMatrix', 'varianceMatrix', () => renderVarianceMatrix()],
+    penyusutan: ['getPenyusutanMatrix', 'penyusutanMatrix', () => renderPenyusutanMatrix()]
   };
 
   function showLoader(v) { $('loader').classList.toggle('hidden', !v); }
@@ -1108,7 +1267,7 @@ body{background:#fbfaf5}
     if (b) b.classList.toggle('hidden', !v);
   }
   function markDirty(tabs) {
-    (tabs || ['dashboard', 'tito', 'waste', 'proses', 'daily', 'kitchen']).forEach(t => { dirty[t] = true; });
+    (tabs || ['dashboard', 'tito', 'waste', 'proses', 'daily', 'kitchen', 'variance', 'penyusutan']).forEach(t => { dirty[t] = true; });
   }
   function saveSnap() {
     if (!state.fileId || !state.hasData) return;
@@ -1126,6 +1285,18 @@ body{background:#fbfaf5}
       localStorage.setItem(SNAP_PREFIX + state.fileId, JSON.stringify(payload));
     } catch (e) {}
   }
+  function saveVPSnap(type, data) {
+    if (!state.fileId || !data) return;
+    try { localStorage.setItem(VP_SNAP_PREFIX + state.fileId + '_' + type, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+  }
+  function loadVPSnap(fileId, type) {
+    try {
+      const raw = localStorage.getItem(VP_SNAP_PREFIX + fileId + '_' + type);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return (d && d.data && Array.isArray(d.data.items)) ? d.data : null;
+    } catch (e) { return null; }
+  }
   function loadSnap(fileId) {
     try {
       const raw = localStorage.getItem(SNAP_PREFIX + fileId);
@@ -1138,6 +1309,7 @@ body{background:#fbfaf5}
     try {
       Object.keys(localStorage).forEach(k => {
         if (k.startsWith(SNAP_PREFIX) && k !== SNAP_PREFIX + keepId) localStorage.removeItem(k);
+        if (k.startsWith(VP_SNAP_PREFIX) && (!keepId || !k.startsWith(VP_SNAP_PREFIX + keepId + '_'))) localStorage.removeItem(k);
       });
     } catch (e) {}
   }
@@ -1166,7 +1338,7 @@ body{background:#fbfaf5}
     btn.textContent = '↻ Refresh ' + (TAB_LABELS[state.activeTab] || 'Data');
   }
   function anyModalOpen() {
-    return ['noteModal', 'imgModal', 'wasteExampleModal', 'soEditModal', 'delModal', 'titoModal', 'wasteModal', 'prosModal'].some(id => {
+    return ['noteModal', 'imgModal', 'wasteExampleModal', 'soEditModal', 'delModal', 'logoutModal', 'titoModal', 'wasteModal', 'prosModal'].some(id => {
       const el = $(id);
       return el && !el.classList.contains('hidden');
     });
@@ -1200,6 +1372,8 @@ body{background:#fbfaf5}
     const t = state.activeTab;
     if (t === 'dashboard') {
       renderDashboard();
+    } else if (t === 'variance' || t === 'penyusutan') {
+      SRC[t][2]();
     } else if (state[SRC[t][1]]) {
       SRC[t][2]();
     }
@@ -1289,6 +1463,10 @@ body{background:#fbfaf5}
 
     clearOldSnaps(state.fileId);
     P = {}; state.dailyMatrix = state.kitMatrix = null;
+    state.varianceMatrix = state.penyusutanMatrix = null;
+    state.varianceCat = state.penyusutanCat = 'SEMUA';
+    state.varianceErr = state.penyusutanErr = '';
+    state.varianceLoading = state.penyusutanLoading = false;
     state.titoRows = []; state.wasteRows = []; state.prosRows = [];
     state.wasteExCache = null;
     state.hasData = false;
@@ -1314,6 +1492,18 @@ body{background:#fbfaf5}
     }
   }
 
+  function askLogout() {
+    $('logoutStoreName').textContent = state.storeName || 'Store';
+    $('logoutPeriod').textContent = [state.monthName, state.yearName].filter(Boolean).join(' ') || '-';
+    $('logoutAvatar').textContent = (state.storeName || 'ST').slice(0, 2).toUpperCase();
+    $('logoutModal').classList.remove('hidden');
+  }
+
+  function executeLogout() {
+    closeModal('logoutModal');
+    logout();
+  }
+
   function logout() {
     clearInterval(autoSyncTimer);
     clearLocalSession();
@@ -1321,6 +1511,10 @@ body{background:#fbfaf5}
     run('clearSession').catch(() => {});
     P = {};
     state.fileId = ''; state.dailyMatrix = null; state.kitMatrix = null;
+    state.varianceMatrix = null; state.penyusutanMatrix = null;
+    state.varianceCat = 'SEMUA'; state.penyusutanCat = 'SEMUA';
+    state.varianceErr = ''; state.penyusutanErr = '';
+    state.varianceLoading = false; state.penyusutanLoading = false;
     state.titoRows = []; state.prosRows = []; state.wasteRows = [];
     state.wasteExCache = null;
     state.hasData = false;
@@ -1362,6 +1556,46 @@ body{background:#fbfaf5}
     }
   }
 
+  function fetchAnalyticsSheet(type, silent) {
+    const id = state.fileId;
+    if (!id) return Promise.resolve();
+    const fn = type === 'variance' ? 'getVarianceMatrix' : 'getPenyusutanMatrix';
+    const key = type === 'variance' ? 'varianceMatrix' : 'penyusutanMatrix';
+    const errKey = type === 'variance' ? 'varianceErr' : 'penyusutanErr';
+    const loadKey = type === 'variance' ? 'varianceLoading' : 'penyusutanLoading';
+    if (state[loadKey]) return Promise.resolve();
+
+    state[loadKey] = true;
+    state[errKey] = '';
+    if (!silent) { setSyncing(true); if (state.activeTab === type) SRC[type][2](); }
+
+    return run(fn, id)
+      .then(data => {
+        if (id !== state.fileId) return;
+        const hash = JSON.stringify(data || '');
+        const changed = hash !== lastHash[type];
+        lastHash[type] = hash;
+        state[key] = data;
+        saveVPSnap(type, data);
+        markDirty([type]);
+        if (state.activeTab === type) SRC[type][2]();
+        if (silent && changed) toast('Data ' + (TAB_LABELS[type] || type) + ' diperbarui otomatis.');
+        setLastSyncNow();
+      })
+      .catch(e => {
+        if (id !== state.fileId) return;
+        state[errKey] = (e && e.message) || ('Gagal memuat sheet ' + (TAB_LABELS[type] || type) + '.');
+        if (state.activeTab === type) SRC[type][2]();
+        if (!silent) toast(state[errKey], true);
+      })
+      .finally(() => {
+        if (id === state.fileId) {
+          state[loadKey] = false;
+          if (!silent) setSyncing(false);
+        }
+      });
+  }
+
   function refreshCurrentSheet(btn, silent) {
     const id = state.fileId;
     const tab = state.activeTab;
@@ -1395,8 +1629,18 @@ body{background:#fbfaf5}
           } else if (res.sheetType === 'kitchen') {
             state.kitMatrix = res.data;
             markDirty(['dashboard', 'kitchen']);
+          } else if (res.sheetType === 'variance') {
+            state.varianceMatrix = res.data;
+            state.varianceErr = '';
+            saveVPSnap('variance', res.data);
+            markDirty(['variance']);
+          } else if (res.sheetType === 'penyusutan') {
+            state.penyusutanMatrix = res.data;
+            state.penyusutanErr = '';
+            saveVPSnap('penyusutan', res.data);
+            markDirty(['penyusutan']);
           }
-          saveSnap();
+          if (res.sheetType !== 'variance' && res.sheetType !== 'penyusutan') saveSnap();
           if (state.activeTab === tab) renderActiveTab(false);
           if (silent && changed) toast('Data ' + (TAB_LABELS[tab] || tab) + ' diperbarui otomatis.');
         }
@@ -1404,6 +1648,10 @@ body{background:#fbfaf5}
         if (!silent) toast((TAB_LABELS[tab] || tab) + ' berhasil di-refresh!');
       })
       .catch(e => {
+        if (id === state.fileId && (tab === 'variance' || tab === 'penyusutan')) {
+          state[tab === 'variance' ? 'varianceErr' : 'penyusutanErr'] = (e && e.message) || 'Gagal memuat sheet.';
+          if (state.activeTab === tab) SRC[tab][2]();
+        }
         if (!silent && id === state.fileId) toast(e.message || 'Gagal refresh sheet', true);
       })
       .finally(() => {
@@ -1425,12 +1673,17 @@ body{background:#fbfaf5}
 
   function switchTab(tab) {
     state.activeTab = tab;
-    ['dashboard', 'tito', 'waste', 'proses', 'daily', 'kitchen'].forEach(t => {
+    ['dashboard', 'tito', 'waste', 'proses', 'daily', 'kitchen', 'variance', 'penyusutan'].forEach(t => {
       $('tab-' + t).classList.toggle('hidden', t !== tab);
     });
     document.querySelectorAll('#deskNav button').forEach(b => {
-      b.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition ' +
-        (b.dataset.tab === tab ? (tab === 'waste' ? 'nav-active-purple' : tab === 'kitchen' ? 'nav-active-orange' : 'nav-active') : 'text-gray-600 hover:bg-gray-100');
+      const isAct = b.dataset.tab === tab;
+      const isView = b.dataset.tab === 'variance' || b.dataset.tab === 'penyusutan';
+      b.className = 'w-full flex items-center ' + (isView ? 'justify-between gap-2' : 'gap-3') + ' px-3.5 py-2.5 rounded-xl transition ' +
+        (isAct ? (tab === 'waste' ? 'nav-active-purple' : tab === 'kitchen' ? 'nav-active-orange' : 'nav-active') : 'text-gray-600 hover:bg-gray-100');
+    });
+    document.querySelectorAll('#mobNav button').forEach(b => {
+      b.classList.toggle('mob-nav-active', b.dataset.tab === tab);
     });
     const titles = {
       dashboard: [`Selamat datang, Tim ${state.storeName}`, 'Pantau status To Be Confirm dari seluruh menu.'],
@@ -1438,11 +1691,30 @@ body{background:#fbfaf5}
       waste: ['Waste Management', 'Semua catatan barang rusak, sortiran, retur & compliment.'],
       proses: ['Proses Management', 'Semua pengolahan bahan baku (angka maks. 3 desimal).'],
       daily: ['Daily Stock Opname', 'Klik kotak angka untuk mengubah data via modal.'],
-      kitchen: ['Kitchen Supplies — SO', 'Klik kotak angka untuk mengubah data via modal.']
+      kitchen: ['Kitchen Supplies — SO', 'Klik kotak angka untuk mengubah data via modal.'],
+      variance: ['Variance — Usage', 'Monitoring selisih sistem vs aktual per tanggal (View Only).'],
+      penyusutan: ['Penyusutan', 'Monitoring penyusutan bahan baku per tanggal (View Only).']
     };
     $('pageTitle').textContent = titles[tab][0];
     $('pageSub').textContent = titles[tab][1];
     updateRefreshBtnLabel();
+
+    if (tab === 'variance' || tab === 'penyusutan') {
+      const key = tab === 'variance' ? 'varianceMatrix' : 'penyusutanMatrix';
+      if (!state[key]) {
+        const cached = loadVPSnap(state.fileId, tab);
+        if (cached) {
+          state[key] = cached;
+          dirty[tab] = true;
+          show(tab);
+          fetchAnalyticsSheet(tab, true);
+        } else {
+          show(tab);
+          fetchAnalyticsSheet(tab, false);
+        }
+        return;
+      }
+    }
     show(tab);
   }
 
@@ -2339,6 +2611,187 @@ body{background:#fbfaf5}
     }).join('') + '</tbody>';
     $('kitMatrixTable').innerHTML = head + body;
     dirty.kitchen = false;
+  }
+
+  /* ---- VARIANCE - USAGE & PENYUSUTAN (VIEW ONLY MATRIX) ---- */
+  function vpLampHtml(cell) {
+    if (!cell || (!cell.l && !cell.lt)) return '<span class="text-gray-300">-</span>';
+    const lt = cell.lt || '';
+    const labels = { r: 'Alert / Merah', y: 'Perlu Cek / Kuning', g: 'Aman / Hijau', n: 'Putih / Nol', u: cell.l || 'Status' };
+    if (lt === 'r' || lt === 'y' || lt === 'g' || lt === 'n') {
+      return `<span class="vp-lamp-dot vp-lamp-${lt}" title="${esc(labels[lt])}"></span>`;
+    }
+    return `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-gray-700" title="${esc(cell.l || '')}">${esc(cell.l || '-')}</span>`;
+  }
+
+  function resetAnalyticsFilter(type) {
+    if (type === 'variance') {
+      state.varianceCat = 'SEMUA';
+      $('varianceFrom').value = 1;
+      $('varianceTo').value = 31;
+      $('varianceLampFilter').value = '';
+      $('varianceSearch').value = '';
+      renderVarianceMatrix();
+    } else if (type === 'penyusutan') {
+      state.penyusutanCat = 'SEMUA';
+      $('penyusutanFrom').value = 1;
+      $('penyusutanTo').value = 31;
+      $('penyusutanLampFilter').value = '';
+      $('penyusutanSearch').value = '';
+      renderPenyusutanMatrix();
+    }
+  }
+
+  function renderAnalyticsMatrix(type, diffLabel) {
+    const isVar = type === 'variance';
+    const M = isVar ? state.varianceMatrix : state.penyusutanMatrix;
+    const errMsg = isVar ? state.varianceErr : state.penyusutanErr;
+    const loading = isVar ? state.varianceLoading : state.penyusutanLoading;
+    const cat = isVar ? state.varianceCat : state.penyusutanCat;
+    const tbl = $(type + 'MatrixTable');
+    const chipsEl = $(type + 'CatChips');
+    const kpiEl = $(type + 'Kpi');
+    const sheetEl = $(type + 'SheetName');
+
+    if (loading && !M) {
+      kpiEl.innerHTML = '';
+      tbl.innerHTML = `<tbody><tr><td class="py-16 px-6 text-center">
+        <div class="w-8 h-8 border-4 border-red-800 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+        <div class="text-sm font-bold text-gray-800">Mohon tunggu sebentar...</div>
+        <div class="text-xs text-gray-500 mt-0.5">Memuat data ${esc(TAB_LABELS[type])} dari Google Sheet.</div>
+      </td></tr></tbody>`;
+      return;
+    }
+
+    if (errMsg && !M) {
+      kpiEl.innerHTML = '';
+      tbl.innerHTML = `<tbody><tr><td class="py-12 px-6 text-center space-y-3">
+        <div class="text-sm font-bold text-red-700">${esc(errMsg)}</div>
+        <button onclick="fetchAnalyticsSheet('${type}', false)" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold shadow-sm">Coba Muat Ulang</button>
+      </td></tr></tbody>`;
+      return;
+    }
+
+    if (!M) return;
+    if (sheetEl && M.sheetName) sheetEl.textContent = M.sheetName;
+
+    const cats = (M.categories || []).map(c => (typeof c === 'string' ? { name: c, subUnit: '' } : c));
+    const catNames = ['SEMUA', ...cats.map(c => c.name)];
+    chipsEl.innerHTML = catNames.map(c =>
+      `<button type="button" data-cat="${esc(c)}" onclick="state.${type}Cat=this.dataset.cat;render${isVar ? 'Variance' : 'Penyusutan'}Matrix()" class="px-3 py-1 rounded-full text-xs font-bold transition ${cat === c ? 'bg-red-800 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${esc(c)}</button>`
+    ).join('');
+
+    const fr = Math.max(1, parseInt($(type + 'From').value, 10) || 1);
+    const to = Math.min(31, parseInt($(type + 'To').value, 10) || 31);
+    const lampF = $(type + 'LampFilter').value;
+    const q = $(type + 'Search').value.toLowerCase().trim();
+
+    const days = (M.days || []).filter(d => d >= fr && d <= to);
+    const items = (M.items || []).filter(it => {
+      if (cat !== 'SEMUA' && it.category !== cat) return false;
+      if (q && !(String(it.sku) + ' ' + String(it.name) + ' ' + String(it.category)).toLowerCase().includes(q)) return false;
+      if (lampF) {
+        return days.some(d => {
+          const dv = it.days[d];
+          return dv && dv.lt === lampF;
+        });
+      }
+      return true;
+    });
+
+    // Hitung ringkasan KPI pada rentang tanggal & item terfilter
+    let cntR = 0, cntY = 0, cntG = 0;
+    items.forEach(it => {
+      days.forEach(d => {
+        const dv = it.days[d];
+        if (!dv) return;
+        if (dv.lt === 'r') cntR++;
+        else if (dv.lt === 'y') cntY++;
+        else if (dv.lt === 'g') cntG++;
+      });
+    });
+    kpiEl.innerHTML = `
+      <div class="bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+        <span class="text-[11px] font-bold text-gray-500 uppercase">Item</span>
+        <span class="text-lg font-extrabold text-gray-900">${items.length}</span>
+      </div>
+      <div class="bg-white border border-red-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-700 uppercase"><span class="vp-lamp-dot vp-lamp-r"></span>Merah</span>
+        <span class="text-lg font-extrabold text-red-700">${cntR}</span>
+      </div>
+      <div class="bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 uppercase"><span class="vp-lamp-dot vp-lamp-y"></span>Kuning</span>
+        <span class="text-lg font-extrabold text-amber-700">${cntY}</span>
+      </div>
+      <div class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 uppercase"><span class="vp-lamp-dot vp-lamp-g"></span>Hijau</span>
+        <span class="text-lg font-extrabold text-emerald-700">${cntG}</span>
+      </div>`;
+
+    if (!items.length || !days.length) {
+      tbl.innerHTML = `<tbody><tr><td class="py-12 px-6 text-center text-sm font-semibold text-gray-400">Tidak ada data sesuai filter.</td></tr></tbody>`;
+      dirty[type] = false;
+      return;
+    }
+
+    const totalCols = 3 + days.length * 5;
+    const h1 = '<th rowspan="2" class="vp-sticky-c1 px-2 text-left">SKU</th>' +
+      '<th rowspan="2" class="vp-sticky-c2 px-2 text-left">Item / Buah</th>' +
+      '<th rowspan="2" class="vp-sticky-c3 px-2 text-center">UOM</th>' +
+      days.map(d => `<th colspan="5" class="px-2 py-1 text-center day-sep">Tgl ${d}</th>`).join('');
+    const h2 = days.map(() =>
+      '<th class="px-2 py-1 text-right">System</th>' +
+      '<th class="px-2 py-1 text-right">Actual</th>' +
+      `<th class="px-2 py-1 text-right">${esc(diffLabel)}</th>` +
+      '<th class="px-2 py-1 text-right">(%)</th>' +
+      '<th class="px-2 py-1 text-center day-sep">Lamp</th>'
+    ).join('');
+
+    let rowsHtml = '';
+    let lastCat = null;
+    items.forEach(it => {
+      if (it.category !== lastCat) {
+        lastCat = it.category;
+        const subBadge = it.subUnit
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-red-800 text-white tracking-wide">${esc(it.subUnit)}</span>`
+          : '';
+        rowsHtml += `<tr class="vp-cat-row"><td colspan="${totalCols}" class="px-3 py-1.5 font-extrabold text-xs tracking-wide uppercase"><span class="vp-cat-sticky"><span>${esc(it.category)}</span>${subBadge}</span></td></tr>`;
+      }
+      let cells = `<tr data-row="${it.row}">` +
+        `<td class="vp-sticky-c1 px-2 py-1.5 font-mono text-[11px] text-gray-600">${esc(it.sku)}</td>` +
+        `<td class="vp-sticky-c2 px-2 py-1.5 font-semibold text-gray-900 truncate" title="${esc(it.name)}">${esc(it.name)}</td>` +
+        `<td class="vp-sticky-c3 px-2 py-1.5 text-center text-[11px] font-semibold text-gray-600">${esc(it.uom || '-')}</td>`;
+      for (let k = 0; k < days.length; k++) {
+        const d = days[k];
+        const dv = it.days[d];
+        const alt = (k % 2 === 1) ? 'vp-day-alt' : '';
+        if (!dv) {
+          cells += `<td class="px-2 py-1.5 text-right text-gray-300 ${alt}">-</td>` +
+            `<td class="px-2 py-1.5 text-right text-gray-300 ${alt}">-</td>` +
+            `<td class="px-2 py-1.5 text-right text-gray-300 ${alt}">-</td>` +
+            `<td class="px-2 py-1.5 text-right text-gray-300 ${alt}">-</td>` +
+            `<td class="px-2 py-1.5 text-center day-sep text-gray-300 ${alt}">-</td>`;
+          continue;
+        }
+        const varCls = dv.vt === 1 ? 'vp-alert' : (dv.vt === 2 ? 'vp-ok' : (dv.lt === 'n' ? 'vp-zero' : ''));
+        cells += `<td class="px-2 py-1.5 text-right text-gray-700 ${alt}">${esc(dv.s !== undefined ? dv.s : '-')}</td>` +
+          `<td class="px-2 py-1.5 text-right text-gray-900 font-medium ${alt}">${esc(dv.a !== undefined ? dv.a : '-')}</td>` +
+          `<td class="px-2 py-1.5 text-right ${varCls}">${esc(dv.q !== undefined ? dv.q : '-')}</td>` +
+          `<td class="px-2 py-1.5 text-right ${varCls}">${esc(dv.p !== undefined ? dv.p : '-')}</td>` +
+          `<td class="px-2 py-1.5 text-center day-sep ${alt}">${vpLampHtml(dv)}</td>`;
+      }
+      rowsHtml += cells + '</tr>';
+    });
+
+    tbl.innerHTML = `<thead><tr>${h1}</tr><tr>${h2}</tr></thead><tbody>${rowsHtml}</tbody>`;
+    dirty[type] = false;
+  }
+
+  function renderVarianceMatrix() {
+    renderAnalyticsMatrix('variance', 'Selisih');
+  }
+  function renderPenyusutanMatrix() {
+    renderAnalyticsMatrix('penyusutan', 'Variance');
   }
 
   /* ---- BUAH PARALLAX DI LOGIN ---- */

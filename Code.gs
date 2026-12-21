@@ -409,6 +409,8 @@ function refreshSheet(fileId, sheetType) {
   if (t === 'proses') return { sheetType: 'proses', data: readProsesAll_(ss) };
   if (t === 'daily') return { sheetType: 'daily', data: readDailySOMatrix_(ss) };
   if (t === 'kitchen') return { sheetType: 'kitchen', data: readKitchenSOMatrix_(ss) };
+  if (t === 'variance') return { sheetType: 'variance', data: readVarianceStyleMatrix_(ss, ['Variance - Usage', 'Variance Usage', 'Variance']) };
+  if (t === 'penyusutan') return { sheetType: 'penyusutan', data: readVarianceStyleMatrix_(ss, ['Penyusutan']) };
   // dashboard: refresh semua ringkas dalam 1x open spreadsheet
   return {
     sheetType: 'dashboard',
@@ -657,6 +659,179 @@ function saveKitchenSOCell(fileId, row, day, val) {
   const v = cleanNum_(val);
   sh.getRange(parseInt(row, 10), col).setValue(v === '' ? '' : v);
   return { ok: true };
+}
+
+/* ===========================
+ * VARIANCE & PENYUSUTAN (VIEW ONLY MATRIX)
+ * =========================== */
+
+function hexToRgb_(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return null;
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+
+function detectLampTone_(lampStr, bgHex) {
+  const s = String(lampStr || '').trim();
+  const lo = s.toLowerCase();
+  if (/🔴|🛑|❤|♥|merah|red|alert|high/.test(lo)) return 'r';
+  if (/🟡|🟠|⚠|kuning|yellow|warn|orange|amber/.test(lo)) return 'y';
+  if (/🟢|✅|hijau|green|ok|clear|good/.test(lo)) return 'g';
+  if (/🟣|⚪|⚫|🔘|ungu|putih|purple|white|zero|none|normal/.test(lo)) return 'n';
+  const rgb = hexToRgb_(bgHex);
+  if (rgb) {
+    if (rgb.r >= 170 && rgb.r > rgb.g + 55 && rgb.r > rgb.b + 55) return 'r';
+    if (rgb.r >= 180 && rgb.g >= 140 && rgb.b <= 110) return 'y';
+    if (rgb.g >= 120 && rgb.g > rgb.r + 25) return 'g';
+  }
+  return s ? 'u' : '';
+}
+
+function detectVarTone_(bgHex, lampTone) {
+  const rgb = hexToRgb_(bgHex);
+  if (rgb) {
+    // Abaikan putih/abu-abu terang bawaan
+    const isNeutral = (Math.abs(rgb.r - rgb.g) < 15 && Math.abs(rgb.g - rgb.b) < 15 && rgb.r > 215);
+    if (!isNeutral) {
+      if (rgb.r > 120 && rgb.r > rgb.g + 45 && rgb.r > rgb.b + 45) return 1; // alert (merah)
+      if ((rgb.g > rgb.r + 15 || rgb.b > rgb.r + 20) && rgb.r < 120) return 2; // teal/ok
+    }
+  }
+  if (lampTone === 'r') return 1;
+  if (lampTone === 'g' || lampTone === 'y') return 2;
+  return 0;
+}
+
+function readVarianceStyleMatrix_(ss, candidates) {
+  const sh = findSheetByNames_(ss, candidates);
+  if (!sh) throw new Error('Sheet "' + candidates[0] + '" tidak ditemukan.');
+  const lastRow = sh.getLastRow();
+  const maxCol = Math.min(sh.getLastColumn(), 4 + 31 * 5);
+  if (lastRow < 2 || maxCol < 5) return { sheetName: sh.getName(), days: [], categories: [], items: [] };
+
+  // Baris 1 berisi nomor tanggal (1..31) per blok 5 kolom mulai kolom E (idx 4)
+  const headerRow = sh.getRange(1, 1, 1, maxCol).getDisplayValues()[0];
+  const dayCols = [];
+  const seenDay = {};
+  for (let c = 4; c < maxCol; c++) {
+    const raw = String(headerRow[c] || '').trim();
+    if (/^\d{1,2}$/.test(raw)) {
+      const d = parseInt(raw, 10);
+      if (d >= 1 && d <= 31 && !seenDay[d] && c + 3 < maxCol) {
+        seenDay[d] = true;
+        dayCols.push({ day: d, colIdx: c });
+      }
+    }
+  }
+  if (!dayCols.length) {
+    for (let d = 1; d <= 31; d++) {
+      const cIdx = 4 + (d - 1) * 5;
+      if (cIdx + 3 >= maxCol) break;
+      dayCols.push({ day: d, colIdx: cIdx });
+    }
+  }
+
+  const numRows = lastRow - 1; // mulai baris 2
+  const dataRange = sh.getRange(2, 1, numRows, maxCol);
+  const allVals = dataRange.getDisplayValues();
+  let allBgs = null;
+  try { allBgs = dataRange.getBackgrounds(); } catch (e) { allBgs = null; }
+
+  const categories = [];
+  const catSeen = {};
+  const items = [];
+  let currentCategory = '';
+  let currentSubUnit = '';
+
+  for (let r = 0; r < numRows; r++) {
+    const rowVals = allVals[r];
+    const sku = String(rowVals[0] || '').trim();
+    const name = String(rowVals[1] || '').trim();
+    const uom = String(rowVals[2] || '').trim();
+
+    if (sku.toUpperCase() === 'SKU' && name) {
+      currentCategory = name.toUpperCase();
+      currentSubUnit = '';
+      if (r + 1 < numRows) {
+        const nextRow = allVals[r + 1];
+        const nextSku = String(nextRow[0] || '').trim();
+        const nextName = String(nextRow[1] || '').trim();
+        const nextUom = String(nextRow[2] || '').trim();
+        if (!nextSku && !nextName && nextUom) {
+          currentSubUnit = nextUom.toUpperCase();
+        }
+      }
+      if (!catSeen[currentCategory]) {
+        catSeen[currentCategory] = true;
+        categories.push({ name: currentCategory, subUnit: currentSubUnit });
+      }
+      continue;
+    }
+
+    if (!sku || !name) continue;
+    const skuUp = sku.toUpperCase();
+    if (skuUp === 'SKU' || skuUp === 'SYSTEM' || skuUp === 'ACTUAL') continue;
+
+    if (!currentCategory) {
+      currentCategory = 'ITEM';
+      if (!catSeen[currentCategory]) {
+        catSeen[currentCategory] = true;
+        categories.push({ name: currentCategory, subUnit: '' });
+      }
+    }
+
+    const dayValues = {};
+    for (let k = 0; k < dayCols.length; k++) {
+      const dc = dayCols[k];
+      const ci = dc.colIdx;
+      const s = String(rowVals[ci] || '').trim();
+      const a = String(rowVals[ci + 1] || '').trim();
+      const q = String(rowVals[ci + 2] || '').trim();
+      const p = String(rowVals[ci + 3] || '').trim();
+      const l = (ci + 4 < maxCol) ? String(rowVals[ci + 4] || '').trim() : '';
+      if (s === '' && a === '' && q === '' && p === '' && l === '') continue;
+
+      const lBg = (allBgs && ci + 4 < maxCol) ? allBgs[r][ci + 4] : '';
+      const qBg = allBgs ? allBgs[r][ci + 2] : '';
+      const lt = detectLampTone_(l, lBg);
+      const vt = detectVarTone_(qBg, lt);
+
+      const cell = {};
+      if (s !== '') cell.s = s;
+      if (a !== '') cell.a = a;
+      if (q !== '') cell.q = q;
+      if (p !== '') cell.p = p;
+      if (l !== '') cell.l = l;
+      if (lt) cell.lt = lt;
+      if (vt) cell.vt = vt;
+      dayValues[dc.day] = cell;
+    }
+
+    items.push({
+      row: r + 2,
+      sku: sku,
+      name: name,
+      category: currentCategory,
+      subUnit: currentSubUnit,
+      uom: uom,
+      days: dayValues
+    });
+  }
+
+  return {
+    sheetName: sh.getName(),
+    days: dayCols.map(x => x.day),
+    categories: categories,
+    items: items
+  };
+}
+
+function getVarianceMatrix(fileId) {
+  return readVarianceStyleMatrix_(openStoreSS_(fileId), ['Variance - Usage', 'Variance Usage', 'Variance']);
+}
+
+function getPenyusutanMatrix(fileId) {
+  return readVarianceStyleMatrix_(openStoreSS_(fileId), ['Penyusutan']);
 }
 
 /* ===========================
