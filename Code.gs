@@ -210,9 +210,29 @@ function cleanNum_(val) {
 
 function fastCellStr_(v) {
   if (v === '' || v === null || v === undefined) return '';
-  if (typeof v === 'number') return isNaN(v) ? '' : String(+v.toFixed(3));
+  if (typeof v === 'number') return isFinite(v) ? String(+v.toFixed(3)) : '';
   if (v instanceof Date) return '';
   return String(v).trim();
+}
+
+function safePlain_(v, tz) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return isFinite(v) ? v : '';
+  if (typeof v === 'boolean' || typeof v === 'string') return v;
+  if (v instanceof Date) {
+    try { return Utilities.formatDate(v, tz || 'Asia/Jakarta', 'yyyy-MM-dd'); } catch (e) { return ''; }
+  }
+  return String(v);
+}
+
+function safeDateVal_(v, tz) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number') return isFinite(v) ? v : '';
+  if (v instanceof Date) {
+    try { return parseInt(Utilities.formatDate(v, tz || 'Asia/Jakarta', 'd'), 10) || ''; } catch (e) { return ''; }
+  }
+  const s = String(v).trim();
+  return s;
 }
 
 /**
@@ -328,51 +348,56 @@ function getMasterItems(fileId, forceRefresh) {
 
 function getBootstrapData(fileId, forceRefresh) {
   const ss = openStoreSS_(fileId);
-  const tito = readInTitoAll_(ss);
-  const waste = readWasteAll_(ss);
-  const proses = readProsesAll_(ss);
-  const daily = readDailySOMatrix_(ss);
-  const kitchen = readKitchenSOMatrix_(ss);
-  const options = readOptions_(ss, fileId, forceRefresh);
-  const masterItems = buildMasterItemsFromData_(daily, kitchen, tito, waste, fileId, forceRefresh);
-  return { tito, waste, proses, daily, kitchen, options, masterItems };
+  const errors = [];
+  let tito = [], waste = [], proses = [], daily = null, kitchen = null, options = { store: [], remark: [], prosKat: [], contoh: [] }, masterItems = [];
+  try { tito = readInTitoAll_(ss); } catch (e) { errors.push('In Tito: ' + e.message); }
+  try { waste = readWasteAll_(ss); } catch (e) { errors.push('Waste: ' + e.message); }
+  try { proses = readProsesAll_(ss); } catch (e) { errors.push('Proses: ' + e.message); }
+  try { daily = readDailySOMatrix_(ss); } catch (e) { errors.push('Daily SO: ' + e.message); }
+  try { kitchen = readKitchenSOMatrix_(ss); } catch (e) { errors.push('Kitchen SO: ' + e.message); }
+  try { options = readOptions_(ss, fileId, forceRefresh); } catch (e) {}
+  try { masterItems = buildMasterItemsFromData_(daily, kitchen, tito, waste, fileId, forceRefresh); } catch (e) {}
+  return { tito, waste, proses, daily, kitchen, options, masterItems, errors };
 }
 
 /* Tahap 1 cepat: hanya muat log + opsi cache agar layar langsung siap tanpa stuck */
 function getLogsBootstrap(fileId, forceRefresh) {
   const ss = openStoreSS_(fileId);
-  const tito = readInTitoAll_(ss);
-  const waste = readWasteAll_(ss);
-  const proses = readProsesAll_(ss);
-  const options = readOptions_(ss, fileId, forceRefresh);
-  let masterItems = null;
+  const errors = [];
+  let tito = [], waste = [], proses = [], options = { store: [], remark: [], prosKat: [], contoh: [] }, masterItems = null;
+  try { tito = readInTitoAll_(ss); } catch (e) { errors.push('In Tito: ' + e.message); }
+  try { waste = readWasteAll_(ss); } catch (e) { errors.push('Waste: ' + e.message); }
+  try { proses = readProsesAll_(ss); } catch (e) { errors.push('Proses: ' + e.message); }
+  try { options = readOptions_(ss, fileId, forceRefresh); } catch (e) {}
   if (!forceRefresh) {
     try {
       const c = CacheService.getUserCache().get('ja_master_' + fileId);
       if (c) masterItems = JSON.parse(c);
     } catch (e) {}
   }
-  return { tito, waste, proses, options, masterItems };
+  return { tito, waste, proses, options, masterItems, errors };
 }
 
 /* Tahap 2 background: muat matriks Daily SO & Kitchen SO */
 function getMatricesBootstrap(fileId, forceRefresh) {
   const ss = openStoreSS_(fileId);
-  const daily = readDailySOMatrix_(ss);
-  const kitchen = readKitchenSOMatrix_(ss);
-  let masterItems = null;
+  const errors = [];
+  let daily = null, kitchen = null, masterItems = null;
+  try { daily = readDailySOMatrix_(ss); } catch (e) { errors.push('Daily SO: ' + e.message); }
+  try { kitchen = readKitchenSOMatrix_(ss); } catch (e) { errors.push('Kitchen SO: ' + e.message); }
   try {
     if (!forceRefresh) {
       const c = CacheService.getUserCache().get('ja_master_' + fileId);
       if (c) masterItems = JSON.parse(c);
     }
-    if (!masterItems) {
-      const tito = readInTitoAll_(ss);
-      const waste = readWasteAll_(ss);
+    if (!masterItems && (daily || kitchen)) {
+      let tito = [], waste = [];
+      try { tito = readInTitoAll_(ss); } catch (e) {}
+      try { waste = readWasteAll_(ss); } catch (e) {}
       masterItems = buildMasterItemsFromData_(daily, kitchen, tito, waste, fileId, forceRefresh);
     }
   } catch (e) {}
-  return { daily, kitchen, masterItems };
+  return { daily, kitchen, masterItems, errors };
 }
 
 /* Refresh HANYA 1 sheet aktif agar super cepat & mendekati realtime */
@@ -740,10 +765,20 @@ function getAllLogRows_(fileId, candidates, colCount, indicatorIdx, mergeProofCo
 }
 
 function readInTitoAll_(ss) {
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
   return readAllLogRows_(ss, ['In, TITO', 'In TITO'], 8, 7, 6).map(r => ({
-    row: r.row, date: r.values[0], kategori: r.values[1], store: r.values[2],
-    item: r.values[3], uom: r.values[4], qty: r.values[5], link: String(r.values[6] || '').trim(),
-    indicator: r.indicator, note: r.note, noteCol: r.noteCol, proofMergeId: r.proofMergeId
+    row: r.row,
+    date: safeDateVal_(r.values[0], tz),
+    kategori: safePlain_(r.values[1], tz),
+    store: safePlain_(r.values[2], tz),
+    item: safePlain_(r.values[3], tz),
+    uom: safePlain_(r.values[4], tz),
+    qty: safePlain_(r.values[5], tz),
+    link: String(safePlain_(r.values[6], tz) || '').trim(),
+    indicator: r.indicator,
+    note: r.note,
+    noteCol: r.noteCol,
+    proofMergeId: r.proofMergeId
   }));
 }
 function getInTitoAll(fileId) {
@@ -787,10 +822,19 @@ function saveInTitoBatch(fileId, payload) {
 }
 
 function readProsesAll_(ss) {
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
   return readAllLogRows_(ss, ['Process - Management', 'Process Management'], 8, 7).map(r => ({
-    row: r.row, date: r.values[0], kategori: r.values[1], item: r.values[2],
-    uom: r.values[3], processQty: r.values[4], uomHasil: r.values[5],
-    hasilQty: r.values[6], indicator: r.indicator, note: r.note, noteCol: r.noteCol
+    row: r.row,
+    date: safeDateVal_(r.values[0], tz),
+    kategori: safePlain_(r.values[1], tz),
+    item: safePlain_(r.values[2], tz),
+    uom: safePlain_(r.values[3], tz),
+    processQty: safePlain_(r.values[4], tz),
+    uomHasil: safePlain_(r.values[5], tz),
+    hasilQty: safePlain_(r.values[6], tz),
+    indicator: r.indicator,
+    note: r.note,
+    noteCol: r.noteCol
   }));
 }
 function getProsesAll(fileId) {
@@ -815,10 +859,20 @@ function saveProses(fileId, payload) {
 }
 
 function readWasteAll_(ss) {
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
   return readAllLogRows_(ss, ['Waste - Management', 'Waste Management'], 9, 6).map(r => ({
-    row: r.row, date: r.values[0], kategori: r.values[1], item: r.values[2],
-    uom: r.values[3], qty: r.values[4], evidence: String(r.values[5] || '').trim(), info: r.values[8],
-    indicator: r.indicator, remark: r.values[7], note: r.note, noteCol: r.noteCol
+    row: r.row,
+    date: safeDateVal_(r.values[0], tz),
+    kategori: safePlain_(r.values[1], tz),
+    item: safePlain_(r.values[2], tz),
+    uom: safePlain_(r.values[3], tz),
+    qty: safePlain_(r.values[4], tz),
+    evidence: String(safePlain_(r.values[5], tz) || '').trim(),
+    info: safePlain_(r.values[8], tz),
+    indicator: r.indicator,
+    remark: safePlain_(r.values[7], tz),
+    note: r.note,
+    noteCol: r.noteCol
   }));
 }
 function getWasteAll(fileId) {

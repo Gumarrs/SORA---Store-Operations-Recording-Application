@@ -723,6 +723,9 @@ body{background:#fbfaf5}
   const SESSION_KEY = 'ja_session';
   const SNAP_PREFIX = 'ja_snap_v2_';
   const AUTOSYNC_KEY = 'ja_autosync_on';
+  function readAutoSyncPref() {
+    try { return localStorage.getItem(AUTOSYNC_KEY) !== '0'; } catch (e) { return true; }
+  }
   const state = {
     email: '', fileId: '', storeName: '', yearName: '', monthName: '',
     day: new Date().getDate(), activeTab: 'dashboard', isSaving: false,
@@ -732,7 +735,7 @@ body{background:#fbfaf5}
     titoRows: [], prosRows: [], wasteRows: [],
     activeNoteCtx: null, highlightTarget: null,
     hasData: false, activeSO: null, wasteExCache: null,
-    autoSyncOn: localStorage.getItem(AUTOSYNC_KEY) !== '0'
+    autoSyncOn: readAutoSyncPref()
   };
   let P = {}, O = { store: [], remark: [], prosKat: [], contoh: [] }, dashNotes = [], imgToken = 0;
   const dirty = { dashboard: true, tito: true, waste: true, proses: true, daily: true, kitchen: true };
@@ -1203,6 +1206,28 @@ body{background:#fbfaf5}
     dirty[t] = false;
     if (forceHighlight && state.highlightTarget && state.highlightTarget.menu === t) applyHighlight(state.highlightTarget);
   }
+  /* Fallback per-sheet jika endpoint gabungan gagal atau mengembalikan null */
+  function fallbackLoadAll(id, silent) {
+    const jobs = [
+      run('getInTitoAll', id).then(r => { if (id === state.fileId && Array.isArray(r)) { state.titoRows = r; markDirty(['dashboard', 'tito']); } }),
+      run('getWasteAll', id).then(r => { if (id === state.fileId && Array.isArray(r)) { state.wasteRows = r; markDirty(['dashboard', 'waste']); } }),
+      run('getProsesAll', id).then(r => { if (id === state.fileId && Array.isArray(r)) { state.prosRows = r; markDirty(['dashboard', 'proses']); } }),
+      run('getOptions', id).then(o => { if (id === state.fileId && o) O = o; }),
+      run('getMasterItems', id, false).then(l => { if (id === state.fileId && Array.isArray(l)) state.masterItems = l; }),
+      run('getDailySOMatrix', id).then(d => { if (id === state.fileId && d) { state.dailyMatrix = d; markDirty(['dashboard', 'daily']); } }),
+      run('getKitchenSOMatrix', id).then(k => { if (id === state.fileId && k) { state.kitMatrix = k; markDirty(['dashboard', 'kitchen']); } })
+    ];
+    return Promise.allSettled(jobs).then(results => {
+      if (id !== state.fileId) return;
+      state.hasData = true;
+      saveSnap();
+      renderActiveTab(true);
+      setLastSyncNow();
+      const errs = results.filter(x => x.status === 'rejected').map(x => (x.reason && x.reason.message) || 'error');
+      if (errs.length && !silent) toast('Sebagian sheet gagal dimuat: ' + errs[0], true);
+    });
+  }
+
   /* Progressive 2-phase load: Phase 1 super cepat agar tidak stuck "Memproses data..." */
   function fetchBootstrap(forceRefresh, silent) {
     const id = state.fileId;
@@ -1214,8 +1239,10 @@ body{background:#fbfaf5}
 
     bootPromise = run('getLogsBootstrap', id, !!forceRefresh)
       .then(p1 => {
-        if (id !== state.fileId) return;
+        if (id !== state.fileId) return null;
+        if (!p1 || typeof p1 !== 'object') throw new Error('Respon server kosong (null).');
         applyBootstrap(p1);
+        if (p1.errors && p1.errors.length && !silent) toast('Info: ' + p1.errors[0], true);
         renderActiveTab(true);
         showLoader(false); // Langsung buka layar tanpa menunggu matriks SO besar!
         setLastSyncNow();
@@ -1226,13 +1253,17 @@ body{background:#fbfaf5}
         if (p2.daily) state.dailyMatrix = p2.daily;
         if (p2.kitchen) state.kitMatrix = p2.kitchen;
         if (p2.masterItems) state.masterItems = p2.masterItems;
+        if (p2.errors && p2.errors.length && !silent) toast('Info: ' + p2.errors[0], true);
         markDirty(['dashboard', 'daily', 'kitchen']);
         saveSnap();
         if (['dashboard', 'daily', 'kitchen'].includes(state.activeTab)) renderActiveTab(true);
         setLastSyncNow();
       })
       .catch(e => {
-        if (id === state.fileId && !silent) toast(e.message || 'Gagal memuat data', true);
+        if (id !== state.fileId) return;
+        return fallbackLoadAll(id, silent).catch(() => {
+          if (!silent) toast(e.message || 'Gagal memuat data', true);
+        });
       })
       .finally(() => {
         if (id === state.fileId) {
