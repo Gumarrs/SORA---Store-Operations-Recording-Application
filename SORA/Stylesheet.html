@@ -1,0 +1,189 @@
+<style>
+  html, body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; color: #1f2937; overflow-x: hidden; }
+  .fresh-banner { background: linear-gradient(120deg, #ecfdf5 0%, #fef9c3 60%, #ffedd5 100%); }
+  .nav-active { background: #dcfce7; color: #15803d; font-weight: 700; }
+  .nav-active-purple { background: #f3e8ff; color: #7e22ce; font-weight: 700; }
+  .nav-active-orange { background: #ffedd5; color: #c2410c; font-weight: 700; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+  .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; transition: all 0.25s ease; max-width: calc(100vw - 36px); }
+
+  /* Collapsible desktop sidebar */
+  #deskSidebar {
+    width: 16rem;
+    min-width: 16rem;
+    transition: width 0.22s ease, min-width 0.22s ease, padding 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
+    overflow-x: hidden;
+  }
+  #deskSidebar.sidebar-collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    border-right-width: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #deskSidebar .sidebar-inner {
+    width: 13.5rem;
+    min-width: 13.5rem;
+  }
+
+  /* Global scrollable tables with sticky headers */
+  .sora-scroll-y { max-height: 62vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .sora-scroll-y thead th { position: sticky; top: 0; z-index: 10; background: #f9fafb; box-shadow: inset 0 -1px 0 #e5e7eb; }
+
+  /* Smooth horizontal matrix tables (Daily SO & Kitchen SO) */
+  .sora-matrix-wrap {
+    max-height: 68vh;
+    overflow: auto;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sora-matrix-wrap::-webkit-scrollbar { height: 10px; width: 10px; }
+  .sora-matrix-wrap::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+  .sora-matrix-wrap::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; border: 2px solid #f1f5f9; }
+  .sora-matrix-wrap::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+  .sora-matrix { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+  .sora-matrix th, .sora-matrix td {
+    border-right: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    background-clip: padding-box;
+    vertical-align: middle;
+  }
+  .sora-matrix thead tr:first-child th { position: sticky; top: 0; z-index: 15; height: 36px; }
+  .sora-matrix thead tr:nth-child(2) th { position: sticky; top: 36px; z-index: 14; height: 28px; }
+
+  /* Daily SO frozen columns: SKU (92px) + Nama Item (168px) + Stock Awal (148px) */
+  .d-col-sku  { position: sticky; left: 0;     width: 92px;  min-width: 92px;  max-width: 92px;  z-index: 8; background: #fff; }
+  .d-col-name { position: sticky; left: 92px;  width: 168px; min-width: 168px; max-width: 168px; z-index: 8; background: #fff; }
+  .d-col-awal { position: sticky; left: 260px; width: 148px; min-width: 148px; max-width: 148px; z-index: 8; background: #f8fafc; box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.2); }
+
+  /* Kitchen SO frozen columns: SKU (78px) + Nama Item (200px) + Stock Awal (136px) */
+  .k-col-sku  { position: sticky; left: 0;     width: 78px;  min-width: 78px;  max-width: 78px;  z-index: 8; background: #fff; }
+  .k-col-name { position: sticky; left: 78px;  width: 200px; min-width: 200px; max-width: 200px; z-index: 8; background: #fff; }
+  .k-col-awal { position: sticky; left: 278px; width: 136px; min-width: 136px; max-width: 136px; z-index: 8; background: #fffbeb; box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.2); }
+
+  .sora-matrix thead .d-col-sku,
+  .sora-matrix thead .d-col-name,
+  .sora-matrix thead .d-col-awal,
+  .sora-matrix thead .k-col-sku,
+  .sora-matrix thead .k-col-name,
+  .sora-matrix thead .k-col-awal { z-index: 25; background: #f1f5f9; }
+
+  .sora-matrix thead .d-col-awal { background: #ecfdf5; color: #065f46; }
+  .sora-matrix thead .k-col-awal { background: #fef3c7; color: #92400e; }
+  .sora-matrix tbody tr:hover td { background-color: #f8fafc; }
+  .sora-matrix tbody tr:hover .d-col-awal { background-color: #f1f5f9; }
+  .sora-matrix tbody tr:hover .k-col-awal { background-color: #fef9c3; }
+
+  /* Sticky category banner inside Daily SO matrix */
+  .cat-band-cell {
+    position: sticky;
+    left: 0;
+    z-index: 9;
+    background: #ecfdf5 !important;
+    color: #065f46;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid #6ee7b7 !important;
+  }
+
+  .day-group-even { background-color: #f8fafc; }
+  .day-group-odd  { background-color: #ecfdf5; }
+  .day-group-today { background-color: #dcfce7; }
+  .day-group-end { border-right: 2px solid #94a3b8 !important; }
+  .cell-dirty { background-color: #fef9c3 !important; border-color: #eab308 !important; }
+  .cell-note-alert { background-color: #fef2f2 !important; border-color: #f87171 !important; }
+  .row-flash { animation: soraFlash 2.2s ease-out; }
+  .row-flash td { background-color: #fef08a !important; }
+
+  @keyframes soraFlash {
+    0% { box-shadow: inset 0 0 0 2px #eab308; }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+  }
+
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  .so-input {
+    width: 68px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 6px;
+    text-align: right;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: #ffffff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .so-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2); }
+  .so-input-kit { width: 78px; }
+  .so-input-kit:focus { border-color: #d97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2); }
+  .so-input-filled { background: #f8fafc; font-weight: 600; color: #0f172a; }
+  .so-input-disabled {
+    display: inline-block;
+    width: 68px;
+    height: 28px;
+    border-radius: 6px;
+    background: #7f1d1d;
+    opacity: 0.85;
+  }
+
+  /* Single-line scrollable category chip bar on mobile */
+  .sora-chip-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sora-chip-scroll::-webkit-scrollbar { display: none; }
+
+  /* Mobile bottom nav safe-area & touch polish */
+  #mobNav {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  }
+  #mobNav button {
+    min-width: 52px;
+    padding: 0.35rem 0.25rem;
+    border-radius: 0.75rem;
+    transition: background-color 0.15s, color 0.15s;
+  }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-backdrop.hidden { display: none; }
+
+  /* Compact frozen columns & touch-friendly controls on mobile */
+  @media (max-width: 767px) {
+    .d-col-sku  { width: 64px;  min-width: 64px;  max-width: 64px;  font-size: 10px; }
+    .d-col-name { left: 64px;   width: 110px; min-width: 110px; max-width: 110px; font-size: 11px; }
+    .d-col-awal { left: 174px;  width: 92px;  min-width: 92px;  max-width: 92px;  font-size: 10px; }
+    .k-col-sku  { width: 56px;  min-width: 56px;  max-width: 56px;  font-size: 10px; }
+    .k-col-name { left: 56px;   width: 120px; min-width: 120px; max-width: 120px; font-size: 11px; }
+    .k-col-awal { left: 176px;  width: 88px;  min-width: 88px;  max-width: 88px;  font-size: 10px; }
+
+    .sora-matrix-wrap { max-height: 60vh; }
+    .so-input { width: 62px; padding: 6px 5px; font-size: 12px; min-height: 36px; }
+    .so-input-kit { width: 70px; }
+    .so-input-disabled { width: 62px; height: 32px; }
+
+    .sora-scroll-y { max-height: 58vh; }
+    main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+    .toast { top: 12px; right: 12px; left: 12px; text-align: center; }
+
+    #tab-tito input, #tab-tito select, #tab-tito button,
+    #tab-waste input, #tab-waste select, #tab-waste button,
+    #tab-proses input, #tab-proses select, #tab-proses button,
+    #tab-daily input, #tab-daily button,
+    #tab-kitchen input, #tab-kitchen button {
+      min-height: 38px;
+    }
+
+    .modal-backdrop { padding: 0.75rem; align-items: flex-end; }
+    .modal-backdrop > div {
+      max-height: 90dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-bottom-left-radius: 1rem;
+      border-bottom-right-radius: 1rem;
+    }
+  }
+</style>
