@@ -1,14 +1,35 @@
 <style>
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; color: #1f2937; }
+  html, body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; color: #1f2937; overflow-x: hidden; }
   .fresh-banner { background: linear-gradient(120deg, #ecfdf5 0%, #fef9c3 60%, #ffedd5 100%); }
   .nav-active { background: #dcfce7; color: #15803d; font-weight: 700; }
   .nav-active-purple { background: #f3e8ff; color: #7e22ce; font-weight: 700; }
   .nav-active-orange { background: #ffedd5; color: #c2410c; font-weight: 700; }
   input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
-  .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; transition: all 0.25s ease; }
+  .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; transition: all 0.25s ease; max-width: calc(100vw - 36px); }
+
+  /* Collapsible desktop sidebar */
+  #deskSidebar {
+    width: 16rem;
+    min-width: 16rem;
+    transition: width 0.22s ease, min-width 0.22s ease, padding 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
+    overflow-x: hidden;
+  }
+  #deskSidebar.sidebar-collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    border-right-width: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #deskSidebar .sidebar-inner {
+    width: 13.5rem;
+    min-width: 13.5rem;
+  }
 
   /* Global scrollable tables with sticky headers */
-  .sora-scroll-y { max-height: 62vh; overflow: auto; }
+  .sora-scroll-y { max-height: 62vh; overflow: auto; -webkit-overflow-scrolling: touch; }
   .sora-scroll-y thead th { position: sticky; top: 0; z-index: 10; background: #f9fafb; box-shadow: inset 0 -1px 0 #e5e7eb; }
 
   /* Smooth horizontal matrix tables (Daily SO & Kitchen SO) */
@@ -108,16 +129,61 @@
     opacity: 0.85;
   }
 
-  /* Compact frozen columns on mobile so horizontal scroll stays comfortable */
-  @media (max-width: 767px) {
-    .d-col-sku  { width: 66px;  min-width: 66px;  max-width: 66px;  font-size: 10px; }
-    .d-col-name { left: 66px;   width: 112px; min-width: 112px; max-width: 112px; font-size: 11px; }
-    .d-col-awal { left: 178px;  width: 96px;  min-width: 96px;  max-width: 96px;  font-size: 10px; }
-    .k-col-sku  { width: 58px;  min-width: 58px;  max-width: 58px;  font-size: 10px; }
-    .k-col-name { left: 58px;   width: 126px; min-width: 126px; max-width: 126px; font-size: 11px; }
-    .k-col-awal { left: 184px;  width: 92px;  min-width: 92px;  max-width: 92px;  font-size: 10px; }
+  /* Single-line scrollable category chip bar on mobile */
+  .sora-chip-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sora-chip-scroll::-webkit-scrollbar { display: none; }
+
+  /* Mobile bottom nav safe-area & touch polish */
+  #mobNav {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  }
+  #mobNav button {
+    min-width: 52px;
+    padding: 0.35rem 0.25rem;
+    border-radius: 0.75rem;
+    transition: background-color 0.15s, color 0.15s;
   }
 
   .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
   .modal-backdrop.hidden { display: none; }
+
+  /* Compact frozen columns & touch-friendly controls on mobile */
+  @media (max-width: 767px) {
+    .d-col-sku  { width: 64px;  min-width: 64px;  max-width: 64px;  font-size: 10px; }
+    .d-col-name { left: 64px;   width: 110px; min-width: 110px; max-width: 110px; font-size: 11px; }
+    .d-col-awal { left: 174px;  width: 92px;  min-width: 92px;  max-width: 92px;  font-size: 10px; }
+    .k-col-sku  { width: 56px;  min-width: 56px;  max-width: 56px;  font-size: 10px; }
+    .k-col-name { left: 56px;   width: 120px; min-width: 120px; max-width: 120px; font-size: 11px; }
+    .k-col-awal { left: 176px;  width: 88px;  min-width: 88px;  max-width: 88px;  font-size: 10px; }
+
+    .sora-matrix-wrap { max-height: 60vh; }
+    .so-input { width: 62px; padding: 6px 5px; font-size: 12px; min-height: 36px; }
+    .so-input-kit { width: 70px; }
+    .so-input-disabled { width: 62px; height: 32px; }
+
+    .sora-scroll-y { max-height: 58vh; }
+    main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+    .toast { top: 12px; right: 12px; left: 12px; text-align: center; }
+
+    #tab-tito input, #tab-tito select, #tab-tito button,
+    #tab-waste input, #tab-waste select, #tab-waste button,
+    #tab-proses input, #tab-proses select, #tab-proses button,
+    #tab-daily input, #tab-daily button,
+    #tab-kitchen input, #tab-kitchen button {
+      min-height: 38px;
+    }
+
+    .modal-backdrop { padding: 0.75rem; align-items: flex-end; }
+    .modal-backdrop > div {
+      max-height: 90dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      border-bottom-left-radius: 1rem;
+      border-bottom-right-radius: 1rem;
+    }
+  }
 </style>

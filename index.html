@@ -292,63 +292,77 @@
        ============================= -->
   <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
 
-    <!-- DESKTOP SIDEBAR -->
-    <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-gray-200 min-h-screen sticky top-0 h-screen justify-between p-5">
-      <div>
-        <div class="mb-6">
-          <div class="text-2xl font-extrabold text-red-800 tracking-tight">SORA</div>
-          <div class="text-[11px] text-emerald-700 italic">One Platform. Every Store. Organized Data.</div>
-          <span class="inline-block mt-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Store Mode</span>
-        </div>
-
-        <nav class="space-y-1.5 text-sm" id="deskNav">
-          <button type="button" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🏠 <span>Dashboard</span></button>
-          <button type="button" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📦 <span>In Tito</span></button>
-          <button type="button" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🗑️ <span>Waste</span></button>
-          <button type="button" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">⚙️ <span>Proses</span></button>
-          <button type="button" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📊 <span>Daily SO</span></button>
-          <button type="button" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">👨‍🍳 <span>Kitchen SO</span></button>
-        </nav>
-      </div>
-
-      <div class="border-t pt-4">
-        <div class="flex items-center gap-2.5 mb-3">
-          <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-700 text-white font-bold text-xs flex items-center justify-center">ST</div>
-          <div class="min-w-0">
-            <div id="sideStoreName" class="text-sm font-bold truncate">Store</div>
-            <div id="sidePeriod" class="text-[11px] text-gray-500 truncate">-</div>
+    <!-- DESKTOP SIDEBAR (COLLAPSIBLE) -->
+    <aside id="deskSidebar" class="hidden md:flex md:flex-col bg-white border-r border-gray-200 min-h-screen sticky top-0 h-screen justify-between p-5 shrink-0">
+      <div class="sidebar-inner flex flex-col justify-between h-full">
+        <div>
+          <div class="mb-6 flex items-start justify-between gap-2">
+            <div>
+              <div class="text-2xl font-extrabold text-red-800 tracking-tight">SORA</div>
+              <div class="text-[11px] text-emerald-700 italic">One Platform. Every Store. Organized Data.</div>
+              <span class="inline-block mt-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Store Mode</span>
+            </div>
+            <button type="button" id="sidebarCollapseBtn" title="Sembunyikan Sidebar" aria-label="Sembunyikan Sidebar" class="mt-0.5 p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline></svg>
+            </button>
           </div>
+
+          <nav class="space-y-1.5 text-sm" id="deskNav">
+            <button type="button" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🏠 <span>Dashboard</span></button>
+            <button type="button" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📦 <span>In Tito</span></button>
+            <button type="button" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🗑️ <span>Waste</span></button>
+            <button type="button" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">⚙️ <span>Proses</span></button>
+            <button type="button" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📊 <span>Daily SO</span></button>
+            <button type="button" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">👨‍🍳 <span>Kitchen SO</span></button>
+          </nav>
         </div>
-        <button type="button" id="deskLogoutBtn" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
-          🚪 Logout / Ganti Periode
-        </button>
+
+        <div class="border-t pt-4">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-700 text-white font-bold text-xs flex items-center justify-center shrink-0">ST</div>
+            <div class="min-w-0">
+              <div id="sideStoreName" class="text-sm font-bold truncate">Store</div>
+              <div id="sidePeriod" class="text-[11px] text-gray-500 truncate">-</div>
+            </div>
+          </div>
+          <button type="button" id="deskLogoutBtn" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+            🚪 Logout / Ganti Periode
+          </button>
+        </div>
       </div>
     </aside>
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 min-w-0 pb-24 md:pb-8">
       <!-- TOP BANNER HEADER -->
-      <header class="fresh-banner px-4 md:px-8 py-5 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2 md:hidden mb-1">
-            <span class="font-extrabold text-red-800 text-lg">SORA</span>
-            <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Store Mode</span>
+      <header class="fresh-banner px-4 md:px-8 py-3.5 md:py-5 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 md:gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <button type="button" id="sidebarToggleBtn" title="Sembunyikan / Tampilkan Sidebar" aria-label="Sembunyikan atau tampilkan sidebar" aria-expanded="true" class="hidden md:inline-flex items-center justify-center mt-0.5 w-9 h-9 rounded-xl bg-white/90 border border-emerald-200 text-gray-700 hover:bg-white hover:text-emerald-800 shadow-sm transition shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2 md:hidden mb-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-extrabold text-red-800 text-lg tracking-tight">SORA</span>
+                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">Store Mode</span>
+              </div>
+              <button type="button" id="mobLogoutBtn" class="bg-white border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm shrink-0">Logout</button>
+            </div>
+            <h2 id="pageTitle" class="text-lg sm:text-xl md:text-2xl font-extrabold text-gray-900 leading-tight truncate">Selamat datang 👋</h2>
+            <p id="pageSub" class="text-xs md:text-sm text-gray-600 line-clamp-2 sm:line-clamp-none">One Platform. Every Store. Organized Data.</p>
           </div>
-          <h2 id="pageTitle" class="text-xl md:text-2xl font-extrabold text-gray-900">Selamat datang 👋</h2>
-          <p id="pageSub" class="text-xs md:text-sm text-gray-600">One Platform. Every Store. Organized Data.</p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <!-- Shown only on Dashboard; hidden on TITO, Waste, Proses, Daily SO, Kitchen SO -->
           <div id="headerDayWrap" class="bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 shadow-sm">
-            <span class="text-xs font-bold text-gray-500">Ringkasan Tgl</span>
+            <span class="text-xs font-bold text-gray-500 whitespace-nowrap">Ringkasan Tgl</span>
             <select id="daySelect" class="text-sm font-bold text-emerald-800 bg-transparent focus:outline-none"></select>
           </div>
-          <button type="button" id="mobLogoutBtn" class="md:hidden bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
         </div>
       </header>
 
-      <div class="p-4 md:p-8 max-w-full mx-auto">
+      <div class="p-3 sm:p-4 md:p-8 max-w-full mx-auto">
 
         <!-- TAB: DASHBOARD -->
         <section id="tab-dashboard" class="space-y-5 max-w-6xl mx-auto">
@@ -414,15 +428,15 @@
 
         <!-- TAB: IN / TITO -->
         <section id="tab-tito" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div>
                 <h3 class="font-bold text-gray-800 text-sm">Data In / TITO</h3>
                 <p id="titoCountInfo" class="text-xs text-gray-500">Default aktif: H-1 (dapat diubah ke rentang tanggal mana pun).</p>
               </div>
-              <button type="button" id="openTitoAddBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Data</button>
+              <button type="button" id="openTitoAddBtn" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Data</button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <div class="grid grid-cols-2 lg:grid-cols-7 gap-2">
               <select id="titoFilterKat" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50">
                 <option value="">Semua Kategori</option>
                 <option value="IN">IN</option>
@@ -430,13 +444,13 @@
                 <option value="Transfer OUT">Transfer OUT</option>
               </select>
               <select id="titoFilterItem" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Item</option></select>
-              <select id="titoFilterStore" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Store</option></select>
+              <select id="titoFilterStore" class="col-span-2 lg:col-span-1 border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Store</option></select>
               <input id="titoFilterFrom" type="number" min="1" max="31" placeholder="Dari Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50/40">
               <input id="titoFilterTo" type="number" min="1" max="31" placeholder="Sampai Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50/40">
-              <div class="flex gap-1.5">
+              <div class="flex gap-1.5 col-span-2 lg:col-span-2">
                 <input id="titoFilterQ" placeholder="Cari..." class="min-w-0 flex-1 border border-gray-200 rounded-xl px-2.5 py-2 text-xs">
-                <button type="button" id="titoAllDateBtn" class="px-2 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
-                <button type="button" id="titoResetFilterBtn" class="px-2 py-2 border border-emerald-200 bg-emerald-50 rounded-xl text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap">H-1</button>
+                <button type="button" id="titoAllDateBtn" class="px-2.5 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
+                <button type="button" id="titoResetFilterBtn" class="px-2.5 py-2 border border-emerald-200 bg-emerald-50 rounded-xl text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap">H-1</button>
               </div>
             </div>
           </div>
@@ -465,24 +479,24 @@
 
         <!-- TAB: WASTE -->
         <section id="tab-waste" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div>
                 <h3 class="font-bold text-gray-800 text-sm">Data Waste Management</h3>
                 <p id="wasteCountInfo" class="text-xs text-gray-500">Default aktif: H-1 (dapat diubah ke rentang tanggal mana pun).</p>
               </div>
-              <button type="button" id="openWasteAddBtn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Waste</button>
+              <button type="button" id="openWasteAddBtn" class="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Waste</button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <div class="grid grid-cols-2 lg:grid-cols-7 gap-2">
               <select id="wasteFilterKat" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Kategori</option></select>
               <select id="wasteFilterItem" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Item</option></select>
-              <select id="wasteFilterRemark" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Remark</option></select>
+              <select id="wasteFilterRemark" class="col-span-2 lg:col-span-1 border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Remark</option></select>
               <input id="wasteFilterFrom" type="number" min="1" max="31" placeholder="Dari Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-purple-800 bg-purple-50/40">
               <input id="wasteFilterTo" type="number" min="1" max="31" placeholder="Sampai Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-purple-800 bg-purple-50/40">
-              <div class="flex gap-1.5">
+              <div class="flex gap-1.5 col-span-2 lg:col-span-2">
                 <input id="wasteFilterQ" placeholder="Cari..." class="min-w-0 flex-1 border border-gray-200 rounded-xl px-2.5 py-2 text-xs">
-                <button type="button" id="wasteAllDateBtn" class="px-2 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
-                <button type="button" id="wasteResetFilterBtn" class="px-2 py-2 border border-purple-200 bg-purple-50 rounded-xl text-[11px] font-semibold text-purple-700 hover:bg-purple-100 whitespace-nowrap">H-1</button>
+                <button type="button" id="wasteAllDateBtn" class="px-2.5 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
+                <button type="button" id="wasteResetFilterBtn" class="px-2.5 py-2 border border-purple-200 bg-purple-50 rounded-xl text-[11px] font-semibold text-purple-700 hover:bg-purple-100 whitespace-nowrap">H-1</button>
               </div>
             </div>
           </div>
@@ -511,23 +525,23 @@
 
         <!-- TAB: PROSES -->
         <section id="tab-proses" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div>
                 <h3 class="font-bold text-gray-800 text-sm">Data Proses Management</h3>
                 <p id="prosCountInfo" class="text-xs text-gray-500">Default aktif: H-1. Angka hasil ditampilkan maks. 3 desimal tanpa nol berlebih.</p>
               </div>
-              <button type="button" id="openProsesAddBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Proses</button>
+              <button type="button" id="openProsesAddBtn" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">+ Tambah Proses</button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div class="grid grid-cols-2 lg:grid-cols-6 gap-2">
               <select id="prosFilterKat" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Kategori</option></select>
               <select id="prosFilterItem" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs bg-gray-50"><option value="">Semua Item</option></select>
               <input id="prosFilterFrom" type="number" min="1" max="31" placeholder="Dari Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50/40">
               <input id="prosFilterTo" type="number" min="1" max="31" placeholder="Sampai Tgl" class="border border-gray-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50/40">
-              <div class="flex gap-1.5 col-span-2 sm:col-span-1">
+              <div class="flex gap-1.5 col-span-2 lg:col-span-2">
                 <input id="prosFilterQ" placeholder="Cari..." class="min-w-0 flex-1 border border-gray-200 rounded-xl px-2.5 py-2 text-xs">
-                <button type="button" id="prosAllDateBtn" class="px-2 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
-                <button type="button" id="prosResetFilterBtn" class="px-2 py-2 border border-emerald-200 bg-emerald-50 rounded-xl text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap">H-1</button>
+                <button type="button" id="prosAllDateBtn" class="px-2.5 py-2 border border-gray-200 rounded-xl text-[11px] font-semibold text-gray-600 hover:bg-gray-50 whitespace-nowrap">Semua</button>
+                <button type="button" id="prosResetFilterBtn" class="px-2.5 py-2 border border-emerald-200 bg-emerald-50 rounded-xl text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap">H-1</button>
               </div>
             </div>
           </div>
@@ -555,27 +569,32 @@
 
         <!-- TAB: DAILY SO (REAL 8 CATEGORIES + SMOOTH SCROLL + FROZEN COLUMNS) -->
         <section id="tab-daily" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-            <div class="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-              <div class="flex flex-wrap gap-1.5" id="dailyCatChips"></div>
-              <div class="flex flex-wrap gap-2">
-                <input id="dailySearch" placeholder="Cari item / SKU..." class="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                <button type="button" id="saveDailyBtn" class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">Simpan SO</button>
+          <div class="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 space-y-3 shadow-sm">
+            <div class="flex flex-col lg:flex-row gap-2.5 lg:items-center lg:justify-between">
+              <div class="flex flex-nowrap overflow-x-auto sora-chip-scroll sm:flex-wrap sm:overflow-visible gap-1.5 pb-0.5 sm:pb-0" id="dailyCatChips"></div>
+              <div class="flex gap-2 shrink-0">
+                <input id="dailySearch" placeholder="Cari item / SKU..." class="min-w-0 flex-1 sm:w-52 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <button type="button" id="saveDailyBtn" class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold px-4 py-2 rounded-xl text-sm shadow whitespace-nowrap">Simpan SO</button>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs pt-1 border-t border-gray-100">
-              <span class="font-bold text-gray-500">Tgl:</span>
-              <input id="dailyDateFrom" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
-              <span class="text-gray-400">s/d</span>
-              <input id="dailyDateTo" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
-              <button type="button" data-daily-preset="today" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-semibold text-emerald-800">H-1</button>
-              <button type="button" data-daily-preset="7" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">7 Hari</button>
-              <button type="button" data-daily-preset="all" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">Semua Tgl</button>
-              <div class="ml-auto flex items-center gap-1.5">
-                <button type="button" data-scroll-target="dailyMatrixWrap" data-scroll-dir="-340" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">◀ Kiri</button>
-                <button type="button" data-scroll-target="dailyMatrixWrap" data-scroll-dir="340" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">Kanan ▶</button>
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-gray-100">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-gray-500">Tgl:</span>
+                <input id="dailyDateFrom" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
+                <span class="text-gray-400">s/d</span>
+                <input id="dailyDateTo" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-daily-preset="today" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-semibold text-emerald-800 whitespace-nowrap">H-1</button>
+                <button type="button" data-daily-preset="7" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 whitespace-nowrap">7 Hari</button>
+                <button type="button" data-daily-preset="all" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 whitespace-nowrap">Semua Tgl</button>
+              </div>
+              <div class="w-full sm:w-auto sm:ml-auto flex items-center gap-1.5">
+                <button type="button" data-scroll-target="dailyMatrixWrap" data-scroll-dir="-340" class="flex-1 sm:flex-none px-3 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">◀ Kiri</button>
+                <button type="button" data-scroll-target="dailyMatrixWrap" data-scroll-dir="340" class="flex-1 sm:flex-none px-3 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">Kanan ▶</button>
               </div>
             </div>
+            <p class="md:hidden text-[11px] text-gray-500">Geser tabel ke samping atau gunakan tombol <b>Kiri / Kanan</b> untuk melihat tanggal lain.</p>
           </div>
 
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
@@ -590,26 +609,29 @@
 
         <!-- TAB: KITCHEN SO (IMPROVED UI/UX + SMOOTH SCROLL + FROZEN COLUMNS) -->
         <section id="tab-kitchen" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-3 shadow-sm">
-            <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-              <div>
-                <input id="kitSearch" placeholder="Cari perlengkapan / SKU..." class="border border-gray-200 rounded-xl px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-amber-500">
-              </div>
-              <button type="button" id="saveKitchenBtn" class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">Simpan Kitchen SO</button>
+          <div class="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 space-y-3 shadow-sm">
+            <div class="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+              <input id="kitSearch" placeholder="Cari perlengkapan / SKU..." class="border border-gray-200 rounded-xl px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <button type="button" id="saveKitchenBtn" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white font-bold px-4 py-2 rounded-xl text-sm shadow whitespace-nowrap">Simpan Kitchen SO</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs pt-1 border-t border-gray-100">
-              <span class="font-bold text-gray-500">Tgl:</span>
-              <input id="kitDateFrom" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
-              <span class="text-gray-400">s/d</span>
-              <input id="kitDateTo" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
-              <button type="button" data-kit-preset="today" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 font-semibold text-amber-800">H-1</button>
-              <button type="button" data-kit-preset="7" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">7 Hari</button>
-              <button type="button" data-kit-preset="all" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">Semua Tgl</button>
-              <div class="ml-auto flex items-center gap-1.5">
-                <button type="button" data-scroll-target="kitMatrixWrap" data-scroll-dir="-300" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">◀ Kiri</button>
-                <button type="button" data-scroll-target="kitMatrixWrap" data-scroll-dir="300" class="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">Kanan ▶</button>
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-gray-100">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-gray-500">Tgl:</span>
+                <input id="kitDateFrom" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
+                <span class="text-gray-400">s/d</span>
+                <input id="kitDateTo" type="number" min="1" max="31" class="w-14 border border-gray-200 rounded-lg px-2 py-1 text-center font-semibold">
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-kit-preset="today" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 font-semibold text-amber-800 whitespace-nowrap">H-1</button>
+                <button type="button" data-kit-preset="7" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 whitespace-nowrap">7 Hari</button>
+                <button type="button" data-kit-preset="all" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700 whitespace-nowrap">Semua Tgl</button>
+              </div>
+              <div class="w-full sm:w-auto sm:ml-auto flex items-center gap-1.5">
+                <button type="button" data-scroll-target="kitMatrixWrap" data-scroll-dir="-300" class="flex-1 sm:flex-none px-3 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">◀ Kiri</button>
+                <button type="button" data-scroll-target="kitMatrixWrap" data-scroll-dir="300" class="flex-1 sm:flex-none px-3 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-bold text-gray-700">Kanan ▶</button>
               </div>
             </div>
+            <p class="md:hidden text-[11px] text-gray-500">Geser tabel ke samping atau gunakan tombol <b>Kiri / Kanan</b> untuk melihat tanggal lain.</p>
           </div>
 
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
@@ -626,8 +648,8 @@
     </main>
 
     <!-- MOBILE BOTTOM NAV -->
-    <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around py-2 z-30 text-[10px] font-semibold">
-      <button type="button" data-mtab="dashboard" class="flex flex-col items-center gap-0.5 text-emerald-700">🏠<span>Home</span></button>
+    <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-gray-200 flex justify-around px-1 pt-1.5 pb-2 z-30 text-[10px] font-semibold">
+      <button type="button" data-mtab="dashboard" class="flex flex-col items-center gap-0.5 bg-emerald-50 text-emerald-700 font-bold">🏠<span>Home</span></button>
       <button type="button" data-mtab="tito" class="flex flex-col items-center gap-0.5 text-gray-500">📦<span>In Tito</span></button>
       <button type="button" data-mtab="waste" class="flex flex-col items-center gap-0.5 text-gray-500">🗑️<span>Waste</span></button>
       <button type="button" data-mtab="proses" class="flex flex-col items-center gap-0.5 text-gray-500">⚙️<span>Proses</span></button>
@@ -1083,7 +1105,7 @@
       document.querySelectorAll('#mobNav button').forEach((b) => {
         const active = b.dataset.mtab === tab;
         b.className = 'flex flex-col items-center gap-0.5 ' + (active
-          ? (tab === 'waste' ? 'text-purple-700' : tab === 'kitchen' ? 'text-amber-700' : 'text-emerald-700')
+          ? (tab === 'waste' ? 'bg-purple-50 text-purple-700 font-bold' : tab === 'kitchen' ? 'bg-amber-50 text-amber-700 font-bold' : 'bg-emerald-50 text-emerald-700 font-bold')
           : 'text-gray-500');
       });
 
@@ -1777,7 +1799,7 @@
     function renderDailyCatChips() {
       const chips = ['SEMUA', ...getOrderedDailyCategories()];
       $('dailyCatChips').innerHTML = chips.map((c) => `
-        <button type="button" data-daily-cat="${esc(c)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${state.dailyCat === c ? 'bg-emerald-700 text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">${esc(c)}</button>`).join('');
+        <button type="button" data-daily-cat="${esc(c)}" class="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${state.dailyCat === c ? 'bg-emerald-700 text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">${esc(c)}</button>`).join('');
     }
 
     function getVisibleDays(fromInputId, toInputId, availableDays) {
@@ -1974,6 +1996,33 @@
       finally { setBtnLoading(btn, false, state.kitchenDirty.size > 0 ? `Simpan Kitchen SO (${state.kitchenDirty.size})` : 'Simpan Kitchen SO'); }
     }
 
+    /* ---- COLLAPSIBLE DESKTOP SIDEBAR ---- */
+    const SIDEBAR_STORAGE_KEY = 'sora_sidebar_collapsed';
+    function applySidebarState(collapsed) {
+      const aside = $('deskSidebar');
+      const toggleBtn = $('sidebarToggleBtn');
+      if (!aside) return;
+      aside.classList.toggle('sidebar-collapsed', !!collapsed);
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        toggleBtn.setAttribute('title', collapsed ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar');
+        toggleBtn.classList.toggle('ring-2', !!collapsed);
+        toggleBtn.classList.toggle('ring-emerald-400', !!collapsed);
+      }
+    }
+    function initDesktopSidebar() {
+      let collapsed = false;
+      try { collapsed = window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'; } catch (_) {}
+      applySidebarState(collapsed);
+    }
+    function toggleDesktopSidebar(forceCollapsed) {
+      const aside = $('deskSidebar');
+      if (!aside) return;
+      const next = typeof forceCollapsed === 'boolean' ? forceCollapsed : !aside.classList.contains('sidebar-collapsed');
+      applySidebarState(next);
+      try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0'); } catch (_) {}
+    }
+
     /* ---- EVENT BINDING (DELEGATED, XSS-SAFE) ---- */
     function bindEvents() {
       $('selYear').addEventListener('change', loadMonths);
@@ -1982,6 +2031,8 @@
       $('btnEnter').addEventListener('click', enterApp);
       $('deskLogoutBtn').addEventListener('click', logout);
       $('mobLogoutBtn').addEventListener('click', logout);
+      $('sidebarToggleBtn').addEventListener('click', () => toggleDesktopSidebar());
+      $('sidebarCollapseBtn').addEventListener('click', () => toggleDesktopSidebar(true));
 
       $('daySelect').addEventListener('change', () => {
         state.day = parseInt($('daySelect').value, 10) || state.defaultDay;
@@ -2205,6 +2256,7 @@
       $('saveKitchenBtn').addEventListener('click', saveKitchenChanges);
     }
 
+    initDesktopSidebar();
     bindEvents();
     initLogin();
   })();
