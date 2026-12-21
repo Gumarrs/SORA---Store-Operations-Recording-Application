@@ -321,9 +321,9 @@ function getDailySOMatrix(fileId) {
   const lastCol = Math.min(sh.getLastColumn(), 11 + 31 * 3);
   if (lastRow < 4) return { days: [], categories: [], items: [] };
 
-  const allVals = sh.getRange(1, 1, lastRow, lastCol).getValues();
+  const allVals = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues();
   const allNotes = sh.getRange(1, 1, lastRow, lastCol).getNotes();
-  const allBgs = sh.getRange(1, 1, lastRow, lastCol).getBackgrounds();
+  const allBgs = sh.getRange(1, 12, lastRow, 1).getBackgrounds();
 
   // Deteksi tanggal yang tersedia di baris 1 (mulai kolom K = index 10)
   const days = [];
@@ -350,7 +350,7 @@ function getDailySOMatrix(fileId) {
     if (!sku || !name) continue;
     catSet.add(currentCategory);
 
-    const bgPotongSample = String(allBgs[r][11] || '').toLowerCase();
+    const bgPotongSample = String(allBgs[r][0] || '').toLowerCase();
     const isPotongDisabled = (uomP === '-' || uomP === '' || ['#980000', '#7f0000', '#800000', '#660000', '#a61c00', '#cc0000'].includes(bgPotongSample));
 
     const dayValues = {};
@@ -399,7 +399,7 @@ function getKitchenSOMatrix(fileId) {
   const lastCol = Math.min(sh.getLastColumn(), 8 + 31 * 3);
   if (lastRow < 5) return { days: [], items: [] };
 
-  const allVals = sh.getRange(1, 1, lastRow, lastCol).getValues();
+  const allVals = sh.getRange(1, 1, lastRow, lastCol).getDisplayValues();
   const allNotes = sh.getRange(1, 1, lastRow, lastCol).getNotes();
 
   const days = [];
@@ -420,7 +420,7 @@ function getKitchenSOMatrix(fileId) {
       const ci = dObj.colIdx;
       dayValues[dObj.day] = {
         val: allVals[r][ci] === '' ? '' : allVals[r][ci],
-        note: String(allNotes[r][ci] || '').trim()
+        note: [allNotes[r][ci], allNotes[r][ci + 1]].filter(Boolean).join('\n')
       };
     });
 
@@ -440,6 +440,7 @@ function saveKitchenSOCell(fileId, row, day, val) {
   const ss = openStoreSS_(fileId);
   const sh = findSheetByNames_(ss, ['Kitchen Supplies - SO', 'Kitchen SO']);
   const col = 8 + (parseInt(day, 10) - 1) * 3;
+  if (!/ENDING/i.test(sh.getRange(2, col).getDisplayValue())) throw new Error('Batal: kolom tujuan bukan Ending Stock.');
   const v = cleanNum_(val);
   sh.getRange(parseInt(row, 10), col).setValue(v === '' ? '' : v);
   return { ok: true };
@@ -526,9 +527,9 @@ function saveProses(fileId, payload) {
 }
 
 function getWasteAll(fileId) {
-  return getAllLogRows_(fileId, ['Waste - Management', 'Waste Management'], 8, 6).map(r => ({
+  return getAllLogRows_(fileId, ['Waste - Management', 'Waste Management'], 9, 6).map(r => ({
     row: r.row, date: r.values[0], kategori: r.values[1], item: r.values[2],
-    uom: r.values[3], qty: r.values[4], evidence: r.values[5],
+    uom: r.values[3], qty: r.values[4], evidence: r.values[5], info: r.values[8],
     indicator: r.indicator, remark: r.values[7], note: r.note
   }));
 }
@@ -540,7 +541,7 @@ function saveWaste(fileId, payload) {
   sh.getRange(r, 1, 1, 6).setValues([[
     payload.date, payload.kategori, payload.item, payload.uom, cleanNum_(payload.qty), payload.evidence || ''
   ]]);
-  sh.getRange(r, 8).setValue(payload.remark || '');
+  sh.getRange(r, 8, 1, 2).setValues([[payload.remark || '', payload.info || '']]);
   return { ok: true };
 }
 
@@ -554,4 +555,41 @@ function deleteLogRow(fileId, sheetType, rowNum) {
   const sh = findSheetByNames_(ss, map[sheetType] || []);
   if (sh && parseInt(rowNum, 10) >= 2) sh.deleteRow(parseInt(rowNum, 10));
   return { ok: true };
+}
+
+/* Isi dropdown asli dari sheet + contoh waste (kolom K) */
+function getOptions(fileId) {
+  const ss = openStoreSS_(fileId);
+  function dv(name, col) {
+    const sh = findSheetByNames_(ss, [name]);
+    if (!sh) return [];
+    const out = new Set();
+    sh.getRange(2, col, Math.min(60, sh.getMaxRows() - 1), 1).getDataValidations().forEach(r => {
+      if (!r[0] || out.size) return;
+      const t = r[0].getCriteriaType(), v = r[0].getCriteriaValues();
+      const list = t == SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE ? v[0].getValues().flat()
+        : t == SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST ? v[0] : [];
+      list.forEach(x => x !== '' && out.add(String(x)));
+    });
+    return [...out];
+  }
+  const w = findSheetByNames_(ss, ['Waste - Management']);
+  return {
+    store: dv('In, TITO', 3), remark: dv('Waste - Management', 8), prosKat: dv('Process - Management', 2),
+    contoh: w ? w.getRange(1, 11, w.getLastRow(), 1).getDisplayValues().flat().filter(String) : []
+  };
+}
+
+/* Gambar diambil server, jadi tidak tergantung jaringan HP/PC */
+function getImageData(url) {
+  if (!/^https:\/\/(i\.)?imgur\.com\//i.test(url)) return '';
+  if (!/\.(jpe?g|png|webp|gif)$/i.test(url)) {
+    const m = UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText().match(/og:image"[^>]*content="([^"?]+)/);
+    if (!m) return '';
+    url = m[1];
+  }
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return '';
+  const b = res.getBlob();
+  return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
 }
