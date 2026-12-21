@@ -7,279 +7,367 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; color: #1f2937; }
-    .fresh-banner { background: linear-gradient(120deg, #ecfdf5 0%, #fef9c3 60%, #ffedd5 100%); }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 45%, #fff7ed 100%);
+      background-attachment: fixed;
+      color: #1f2937;
+    }
+    .fresh-banner { background: linear-gradient(120deg, #dcfce7 0%, #fef9c3 55%, #ffedd5 100%); }
     .nav-active { background: #dcfce7; color: #15803d; font-weight: 700; }
     .nav-active-purple { background: #f3e8ff; color: #7e22ce; font-weight: 700; }
     .nav-active-orange { background: #ffedd5; color: #c2410c; font-weight: 700; }
-    input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
-    .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; transition: all 0.25s ease; }
+    .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; }
+
+    /* Frozen Columns for Daily SO & Kitchen SO */
+    .matrix-wrap { overflow-x: auto; max-height: 70vh; position: relative; }
+    .matrix-table { border-collapse: separate; border-spacing: 0; font-size: 12px; }
+    .matrix-table th, .matrix-table td { border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+    .matrix-table thead th { position: sticky; top: 0; z-index: 20; }
+    .sticky-c1 { position: sticky; left: 0; z-index: 15; background: #fff; min-width: 92px; max-width: 92px; }
+    .sticky-c2 { position: sticky; left: 92px; z-index: 15; background: #fff; min-width: 150px; max-width: 150px; }
+    .sticky-c3 { position: sticky; left: 242px; z-index: 15; background: #f8fafc; min-width: 105px; border-right: 2px solid #cbd5e1 !important; }
+    .matrix-table thead .sticky-c1, .matrix-table thead .sticky-c2, .matrix-table thead .sticky-c3 { z-index: 30; }
+    .day-group-alt { background: #f9fafb; }
+    .day-sep { border-right: 2px solid #cbd5e1 !important; }
+    input[type=number]::-webkit-inner-spin-button { opacity: 0.35; }
   </style>
 </head>
 <body class="min-h-screen">
 
-  <!-- TOAST -->
   <div id="toast" class="toast hidden bg-emerald-700 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold"></div>
 
-  <!-- MODAL NOTE CC -->
-  <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-red-100">
-      <div class="flex items-center gap-2 text-red-600 font-bold mb-2">
-        <span class="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center text-sm">!</span>
-        <span>Catatan Cost Control</span>
+  <div id="loader" class="hidden fixed inset-0 z-[70] bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-xl border flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+      <span class="text-sm font-semibold text-gray-700">Memproses data...</span>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTE CC -->
+  <div id="noteModal" class="hidden fixed inset-0 z-[80] bg-black/45 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-red-100">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2 text-red-600 font-bold">
+          <span class="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center text-sm">!</span>
+          <span>Catatan Cost Control</span>
+        </div>
+        <button onclick="closeModal('noteModal')" class="text-gray-400 hover:text-gray-700 font-bold text-lg">&times;</button>
       </div>
       <p id="noteModalText" class="text-sm text-gray-700 whitespace-pre-line bg-red-50/70 p-3 rounded-xl border border-red-100"></p>
-      <button onclick="closeNote()" class="mt-4 w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold">Tutup</button>
+      <button onclick="closeModal('noteModal')" class="mt-4 w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold">Tutup</button>
     </div>
   </div>
 
-  <!-- LOADING OVERLAY -->
-  <div id="loader" class="hidden fixed inset-0 z-40 bg-white/70 backdrop-blur-[1px] flex items-center justify-center">
-    <div class="bg-white px-6 py-4 rounded-2xl shadow-lg border flex items-center gap-3">
-      <div class="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-      <span class="text-sm font-semibold text-gray-700">Memuat data...</span>
+  <!-- MODAL: EVIDENCE PREVIEW -->
+  <div id="imgModal" class="hidden fixed inset-0 z-[80] bg-black/65 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b flex items-center justify-between">
+        <span class="font-bold text-sm text-gray-800">Preview Bukti / Evidence</span>
+        <button onclick="closeModal('imgModal')" class="w-8 h-8 rounded-full hover:bg-gray-100 font-bold text-gray-600 text-lg">&times;</button>
+      </div>
+      <div class="p-4 flex flex-col items-center justify-center min-h-[220px] bg-gray-50">
+        <img id="imgPreviewEl" class="max-h-[65vh] rounded-xl object-contain shadow" alt="Evidence">
+        <div id="imgErrorMsg" class="hidden text-center p-4">
+          <p class="text-sm font-bold text-red-600 mb-1">Gambar gagal dimuat langsung</p>
+          <p class="text-xs text-gray-500 mb-3">Tautan kemungkinan berupa album Imgur atau akses terbatas.</p>
+          <a id="imgFallbackLink" href="#" target="_blank" class="inline-block px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold">Buka Tautan Asli ↗</a>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- =============================
-       1. LOGIN / PILIH PERIODE
-       ============================= -->
+  <!-- MODAL: DELETE CONFIRMATION -->
+  <div id="delModal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="font-bold text-gray-900">Konfirmasi Hapus Data</h3>
+        <button onclick="closeModal('delModal')" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+      </div>
+      <p id="delModalInfo" class="text-sm text-gray-600 bg-red-50 border border-red-100 rounded-xl p-3 my-3"></p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('delModal')" class="px-4 py-2 rounded-xl border text-sm font-semibold text-gray-600 hover:bg-gray-50">Batal</button>
+        <button id="btnConfirmDel" onclick="executeDelete()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INTITO ADD / EDIT (MULTI ITEM) -->
+  <div id="titoModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between bg-emerald-50/60">
+        <h3 id="titoModalTitle" class="font-bold text-gray-900">Tambah Transaksi In / TITO</h3>
+        <button onclick="safeCloseModal('titoModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="mTitoRow">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label>
+            <input id="mTitoDate" type="number" min="1" max="31" class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Jenis Transaksi</label>
+            <select id="mTitoKat" class="w-full border rounded-xl px-3 py-2 text-sm font-semibold">
+              <option value="IN">IN</option>
+              <option value="Transfer IN">Transfer IN</option>
+              <option value="Transfer OUT">Transfer OUT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Store / Supplier</label>
+            <input id="mTitoStore" placeholder="Warehouse / Jatiasih..." class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Link Bukti / Surat Jalan (1 link untuk semua item)</label>
+          <input id="mTitoLink" placeholder="https://imgur.com/a/..." class="w-full border rounded-xl px-3 py-2 text-sm">
+        </div>
+
+        <div class="border-t pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-gray-700">Daftar Item</span>
+            <button id="btnAddTitoItem" onclick="addTitoItemRow()" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-lg hover:bg-emerald-200">+ Tambah Baris Item</button>
+          </div>
+          <div id="titoItemRows" class="space-y-2"></div>
+        </div>
+        <p id="titoModalErr" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-lg"></p>
+      </div>
+      <div class="px-5 py-3.5 border-t bg-gray-50 flex justify-end gap-2">
+        <button onclick="safeCloseModal('titoModal')" class="px-4 py-2 rounded-xl border text-sm font-semibold text-gray-600 bg-white">Batal</button>
+        <button id="btnSaveTito" onclick="submitTitoModal()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Simpan Transaksi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: WASTE ADD / EDIT -->
+  <div id="wasteModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between bg-purple-50/70">
+        <h3 id="wasteModalTitle" class="font-bold text-gray-900">Tambah Catatan Waste</h3>
+        <button onclick="safeCloseModal('wasteModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <input type="hidden" id="mWasteRow">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label>
+            <input id="mWasteDate" type="number" min="1" max="31" class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Kategori</label>
+            <select id="mWasteKat" class="w-full border rounded-xl px-3 py-2 text-sm">
+              <option>Waste Buah - Proses</option>
+              <option>Waste Buah - Sortir</option>
+              <option>Waste Buah - Potong / Open</option>
+              <option>Lemon - Infused Water</option>
+              <option>Retur</option>
+              <option>Waste - Lainnya</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Item (Dari Master Data Analysis)</label>
+          <select id="mWasteItem" onchange="syncWasteUom()" class="w-full border rounded-xl px-3 py-2 text-sm"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">UOM (Otomatis)</label>
+            <input id="mWasteUom" readonly class="w-full border rounded-xl px-3 py-2 text-sm bg-gray-100 font-semibold text-gray-700">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Quantity</label>
+            <input id="mWasteQty" type="number" step="0.001" class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Remark</label>
+          <select id="mWasteRemark" class="w-full border rounded-xl px-3 py-2 text-sm">
+            <option>Spoilage</option>
+            <option>Compliment</option>
+            <option>Preparation Error</option>
+            <option>Not in accordance with the standard</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Link Evidence (Imgur/Drive)</label>
+          <input id="mWasteEv" placeholder="https://imgur.com/a/..." class="w-full border rounded-xl px-3 py-2 text-sm">
+        </div>
+        <p id="wasteModalErr" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-lg"></p>
+      </div>
+      <div class="px-5 py-3.5 border-t bg-gray-50 flex justify-end gap-2">
+        <button onclick="safeCloseModal('wasteModal')" class="px-4 py-2 rounded-xl border text-sm font-semibold text-gray-600 bg-white">Batal</button>
+        <button id="btnSaveWaste" onclick="submitWasteModal()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold">Simpan Waste</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROSES ADD / EDIT -->
+  <div id="prosModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between bg-sky-50/70">
+        <h3 id="prosModalTitle" class="font-bold text-gray-900">Catat Proses Pengolahan</h3>
+        <button onclick="safeCloseModal('prosModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3">
+        <input type="hidden" id="mProsRow">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Tanggal</label>
+            <input id="mProsDate" type="number" min="1" max="31" class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">Kategori</label>
+            <input id="mProsKat" placeholder="Buah Potong, Gula Cair..." class="w-full border rounded-xl px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">Item Bahan</label>
+          <input id="mProsItem" placeholder="Nama item..." class="w-full border rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-gray-600 mb-1">UOM Bahan</label><input id="mProsUom" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold text-gray-600 mb-1">Process Qty</label><input id="mProsQty" type="number" step="0.001" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold text-gray-600 mb-1">UOM Hasil</label><input id="mProsUomH" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-bold text-gray-600 mb-1">Hasil Qty</label><input id="mProsQtyH" type="number" step="0.001" class="w-full border rounded-xl px-3 py-2 text-sm"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t bg-gray-50 flex justify-end gap-2">
+        <button onclick="safeCloseModal('prosModal')" class="px-4 py-2 rounded-xl border text-sm font-semibold text-gray-600 bg-white">Batal</button>
+        <button id="btnSavePros" onclick="submitProsModal()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">Simpan Proses</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 fresh-banner">
-    <div class="bg-white rounded-3xl shadow-xl border border-white/80 max-w-md w-full p-7">
+    <div class="bg-white/95 backdrop-blur rounded-3xl shadow-2xl border border-white max-w-md w-full p-7">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold mb-3">Store Mode</div>
+        <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold mb-3">Store Mode v2.0</div>
         <h1 class="text-3xl font-extrabold text-red-800 tracking-tight">Jus Antara</h1>
         <p class="text-xs text-emerald-700 italic font-medium -mt-0.5">Freshness in Every Sip</p>
-        <p id="loginEmail" class="text-xs text-gray-500 mt-3 bg-gray-50 py-1.5 px-3 rounded-lg inline-block">Mendeteksi akun Google...</p>
+        <p id="loginEmail" class="text-xs text-gray-500 mt-3 bg-gray-100 py-1.5 px-3 rounded-lg inline-block">Mendeteksi akun Google...</p>
       </div>
-
       <div class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">1. Pilih Tahun</label>
-          <select id="selYear" onchange="loadMonths()" class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="">-- Memuat tahun... --</option>
-          </select>
+          <label class="block text-xs font-bold text-gray-600 mb-1">1. Pilih Tahun</label>
+          <select id="selYear" onchange="loadMonths()" class="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select>
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">2. Pilih Bulan</label>
-          <select id="selMonth" onchange="loadStores()" disabled class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60">
-            <option value="">-- Pilih tahun dulu --</option>
-          </select>
+          <label class="block text-xs font-bold text-gray-600 mb-1">2. Pilih Bulan</label>
+          <select id="selMonth" onchange="loadStores()" disabled class="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 disabled:opacity-60 outline-none"></select>
         </div>
-
         <div>
-          <label class="block text-xs font-bold text-gray-600 mb-1.5">3. Pilih Store (Hak Akses Editor)</label>
-          <select id="selStore" onchange="checkEnterBtn()" disabled class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60">
-            <option value="">-- Pilih bulan dulu --</option>
-          </select>
+          <label class="block text-xs font-bold text-gray-600 mb-1">3. Pilih Store (Hak Akses Editor)</label>
+          <select id="selStore" onchange="checkEnterBtn()" disabled class="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-gray-50 disabled:opacity-60 outline-none"></select>
           <p id="storeHint" class="text-xs text-gray-500 mt-1.5"></p>
         </div>
-
-        <button id="btnEnter" onclick="enterApp()" disabled class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-bold text-sm transition shadow-md">
-          Masuk ke Store Mode
-        </button>
+        <button id="btnEnter" onclick="enterApp()" disabled class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-bold text-sm shadow-md transition">Masuk ke Store Mode</button>
       </div>
     </div>
   </div>
 
-  <!-- =============================
-       2. MAIN APP SHELL
-       ============================= -->
+  <!-- MAIN APP SHELL -->
   <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
-
-    <!-- DESKTOP SIDEBAR -->
-    <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-gray-200 min-h-screen sticky top-0 h-screen justify-between p-5">
+    <aside class="hidden md:flex md:flex-col md:w-64 bg-white/95 backdrop-blur border-r border-gray-200 sticky top-0 h-screen justify-between p-5">
       <div>
         <div class="mb-6">
           <div class="text-2xl font-extrabold text-red-800">Jus Antara</div>
           <div class="text-[11px] text-emerald-700 italic">Freshness in Every Sip</div>
           <span class="inline-block mt-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Store Mode</span>
         </div>
-
         <nav class="space-y-1.5 text-sm" id="deskNav">
-          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🏠 <span>Dashboard</span></button>
-          <button onclick="switchTab('tito')" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📦 <span>In Tito</span></button>
-          <button onclick="switchTab('waste')" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">🗑️ <span>Waste</span></button>
-          <button onclick="switchTab('proses')" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">⚙️ <span>Proses</span></button>
-          <button onclick="switchTab('daily')" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">📊 <span>Daily SO</span></button>
-          <button onclick="switchTab('kitchen')" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100 transition">👨‍🍳 <span>Kitchen SO</span></button>
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">🏠 <span>Dashboard</span></button>
+          <button onclick="switchTab('tito')" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">📦 <span>In Tito</span></button>
+          <button onclick="switchTab('waste')" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">🗑️ <span>Waste</span></button>
+          <button onclick="switchTab('proses')" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">⚙️ <span>Proses</span></button>
+          <button onclick="switchTab('daily')" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">📊 <span>Daily SO</span></button>
+          <button onclick="switchTab('kitchen')" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">👨‍🍳 <span>Kitchen SO</span></button>
         </nav>
       </div>
-
       <div class="border-t pt-4">
         <div class="flex items-center gap-2.5 mb-3">
-          <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-700 text-white font-bold text-xs flex items-center justify-center">ST</div>
+          <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center">ST</div>
           <div class="min-w-0">
             <div id="sideStoreName" class="text-sm font-bold truncate">Store</div>
             <div id="sidePeriod" class="text-[11px] text-gray-500 truncate">-</div>
           </div>
         </div>
-        <button onclick="logout()" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
-          🚪 Logout / Ganti Periode
-        </button>
+        <button onclick="logout()" class="w-full py-2 rounded-xl border text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">🚪 Logout / Ganti Periode</button>
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
-    <main class="flex-1 pb-24 md:pb-8">
-      <!-- TOP BANNER HEADER -->
-      <header class="fresh-banner px-4 md:px-8 py-5 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <main class="flex-1 pb-24 md:pb-8 min-w-0">
+      <header class="fresh-banner px-4 md:px-8 py-4 border-b border-emerald-100/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2 md:hidden mb-1">
-            <span class="font-extrabold text-red-800 text-lg">Jus Antara</span>
-            <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Store Mode</span>
-          </div>
           <h2 id="pageTitle" class="text-xl md:text-2xl font-extrabold text-gray-900">Selamat datang 👋</h2>
           <p id="pageSub" class="text-xs md:text-sm text-gray-600">Input data operasional harian dengan mudah.</p>
         </div>
-
         <div class="flex items-center gap-2">
-          <div class="bg-white border border-gray-200 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 shadow-sm">
-            <span class="text-xs font-bold text-gray-500">Tgl</span>
-            <select id="daySelect" onchange="onDayChange()" class="text-sm font-bold text-emerald-800 bg-transparent focus:outline-none"></select>
+          <div class="bg-white/90 border border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-1 shadow-sm">
+            <button onclick="stepDay(-1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 font-bold text-emerald-800">&lsaquo;</button>
+            <span class="text-xs text-gray-500 font-semibold">Tgl</span>
+            <select id="daySelect" onchange="onDayChange()" class="text-sm font-extrabold text-emerald-800 bg-transparent focus:outline-none"></select>
+            <button onclick="stepDay(1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 font-bold text-emerald-800">&rsaquo;</button>
           </div>
-          <button onclick="logout()" class="md:hidden bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
+          <button onclick="logout()" class="md:hidden bg-white border rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
         </div>
       </header>
 
-      <div class="p-4 md:p-8 max-w-6xl mx-auto">
+      <div class="p-4 md:p-6 max-w-[1400px] mx-auto space-y-4">
 
         <!-- TAB: DASHBOARD -->
         <section id="tab-dashboard" class="space-y-5">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div onclick="switchTab('daily')" class="cursor-pointer bg-emerald-50 border border-emerald-100 rounded-2xl p-5 flex items-center justify-between hover:shadow-md transition">
-              <div>
-                <div class="text-xs font-semibold text-emerald-700">Daily SO</div>
-                <div id="cardDaily" class="text-2xl font-extrabold text-gray-900 mt-1">0 / 0</div>
-                <div id="cardDailyAlert" class="text-xs text-red-600 font-semibold mt-1"></div>
-              </div>
-              <div class="text-3xl">📊</div>
+            <div onclick="switchTab('daily')" class="cursor-pointer bg-white border border-emerald-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex justify-between items-center">
+              <div><div class="text-xs font-bold text-emerald-700">Daily SO</div><div id="cardDaily" class="text-2xl font-extrabold mt-1">0 / 0</div><div id="cardDailyAlert" class="text-xs text-red-600 font-semibold mt-1"></div></div>
+              <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-2xl">📊</div>
             </div>
-            <div onclick="switchTab('kitchen')" class="cursor-pointer bg-amber-50 border border-amber-100 rounded-2xl p-5 flex items-center justify-between hover:shadow-md transition">
-              <div>
-                <div class="text-xs font-semibold text-amber-700">Kitchen SO</div>
-                <div id="cardKitchen" class="text-2xl font-extrabold text-gray-900 mt-1">0 / 0</div>
-                <div id="cardKitchenAlert" class="text-xs text-red-600 font-semibold mt-1"></div>
-              </div>
-              <div class="text-3xl">👨‍🍳</div>
+            <div onclick="switchTab('kitchen')" class="cursor-pointer bg-white border border-amber-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex justify-between items-center">
+              <div><div class="text-xs font-bold text-amber-700">Kitchen SO</div><div id="cardKitchen" class="text-2xl font-extrabold mt-1">0 / 0</div><div id="cardKitchenAlert" class="text-xs text-red-600 font-semibold mt-1"></div></div>
+              <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-2xl">👨‍🍳</div>
             </div>
-            <div onclick="switchTab('waste')" class="cursor-pointer bg-purple-50 border border-purple-100 rounded-2xl p-5 flex items-center justify-between hover:shadow-md transition">
-              <div>
-                <div class="text-xs font-semibold text-purple-700">Waste</div>
-                <div id="cardWaste" class="text-2xl font-extrabold text-gray-900 mt-1">0 Baris</div>
-                <div id="cardWasteAlert" class="text-xs text-red-600 font-semibold mt-1"></div>
-              </div>
-              <div class="text-3xl">🗑️</div>
+            <div onclick="switchTab('waste')" class="cursor-pointer bg-white border border-purple-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex justify-between items-center">
+              <div><div class="text-xs font-bold text-purple-700">Waste (Tgl Aktif)</div><div id="cardWaste" class="text-2xl font-extrabold mt-1">0 Baris</div><div id="cardWasteAlert" class="text-xs text-red-600 font-semibold mt-1"></div></div>
+              <div class="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-2xl">🗑️</div>
             </div>
           </div>
-
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
             <div class="px-5 py-3.5 border-b flex items-center justify-between">
-              <h3 class="font-bold text-gray-800">Ringkasan Data Hari Ini</h3>
-              <button onclick="loadDashboard()" class="text-xs font-bold text-emerald-700 hover:underline">↻ Refresh</button>
+              <h3 class="font-bold text-gray-800">Ringkasan Modul Tanggal Aktif</h3>
+              <button onclick="loadDashboard(true)" class="text-xs font-bold text-emerald-700 hover:underline">↻ Refresh</button>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
-                  <tr>
-                    <th class="text-left px-5 py-3">Modul</th>
-                    <th class="text-left px-5 py-3">Terisi</th>
-                    <th class="text-left px-5 py-3">Status</th>
-                    <th class="text-left px-5 py-3">Catatan CC</th>
-                  </tr>
-                </thead>
-                <tbody id="dashTableBody" class="divide-y divide-gray-100"></tbody>
-              </table>
+              <table class="w-full text-sm"><thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr><th class="px-5 py-3 text-left">Modul</th><th class="px-5 py-3 text-left">Progres / Baris</th><th class="px-5 py-3 text-left">Status</th><th class="px-5 py-3 text-left">Catatan CC</th></tr></thead><tbody id="dashTableBody" class="divide-y divide-gray-100"></tbody></table>
             </div>
           </div>
         </section>
 
-        <!-- TAB: DAILY SO -->
-        <section id="tab-daily" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between shadow-sm">
-            <div class="flex flex-wrap gap-1.5" id="dailyCatChips"></div>
-            <div class="flex gap-2">
-              <input id="dailySearch" oninput="renderDailySO()" placeholder="Cari item / SKU..." class="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-              <button onclick="submitDailySO()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">Simpan SO</button>
-            </div>
-          </div>
-          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
-                  <tr>
-                    <th class="px-4 py-3 text-left">SKU</th>
-                    <th class="px-4 py-3 text-left">Item</th>
-                    <th class="px-4 py-3 text-center">Stock Awal (Utuh | Potong)</th>
-                    <th class="px-4 py-3 text-center">Stock Akhir Utuh/Pack</th>
-                    <th class="px-4 py-3 text-center">Stock Akhir Potong/Open</th>
-                    <th class="px-4 py-3 text-center">Notif</th>
-                  </tr>
-                </thead>
-                <tbody id="dailyTableBody" class="divide-y divide-gray-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: KITCHEN SO -->
-        <section id="tab-kitchen" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between shadow-sm">
-            <input id="kitSearch" oninput="renderKitchenSO()" placeholder="Cari perlengkapan..." class="border border-gray-200 rounded-xl px-3 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-amber-500">
-            <button onclick="submitKitchenSO()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-sm shadow">Simpan Kitchen SO</button>
-          </div>
-          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
-                  <tr>
-                    <th class="px-4 py-3 text-left">SKU</th>
-                    <th class="px-4 py-3 text-left">Kitchen Supplies</th>
-                    <th class="px-4 py-3 text-center">UOM</th>
-                    <th class="px-4 py-3 text-center">Beg. Stock</th>
-                    <th class="px-4 py-3 text-center">Total In</th>
-                    <th class="px-4 py-3 text-center">Ending Stock</th>
-                    <th class="px-4 py-3 text-center">Notif</th>
-                  </tr>
-                </thead>
-                <tbody id="kitTableBody" class="divide-y divide-gray-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: IN / TITO -->
+        <!-- TAB: IN / TITO (ALL DATES + FILTERS) -->
         <section id="tab-tito" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-            <h3 class="font-bold text-gray-800 mb-3">+ Catat Transaksi In / TITO</h3>
-            <input type="hidden" id="titoRow">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select id="titoKat" class="border rounded-xl px-3 py-2 text-sm"><option>IN</option><option>Transfer IN</option><option>Transfer OUT</option></select>
-              <input id="titoStore" placeholder="Store / Supplier" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="titoItem" placeholder="Nama Item" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="titoUom" placeholder="UOM (Kg, Pcs, Pack)" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="titoQty" type="number" step="0.01" placeholder="Qty" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="titoLink" placeholder="Link Surat Jalan (Imgur/Drive)" class="border rounded-xl px-3 py-2 text-sm">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-gray-800">Semua Transaksi In / TITO</h3>
+              <div class="flex gap-2">
+                <button onclick="resetFilters('tito')" class="border px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
+                <button onclick="openTitoModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow">+ Tambah Data</button>
+              </div>
             </div>
-            <div class="mt-3 flex gap-2">
-              <button onclick="submitTito()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-sm">Simpan Transaksi</button>
-              <button onclick="resetTitoForm()" class="border px-4 py-2 rounded-xl text-sm text-gray-600">Reset</button>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <select id="ftTitoKat" onchange="renderTito()" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="">Semua Kategori</option><option>IN</option><option>Transfer IN</option><option>Transfer OUT</option></select>
+              <input id="ftTitoItem" oninput="renderTito()" placeholder="Filter Item..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftTitoStore" oninput="renderTito()" placeholder="Filter Store..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftTitoFrom" type="number" min="1" max="31" oninput="renderTito()" placeholder="Dari Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftTitoTo" type="number" min="1" max="31" oninput="renderTito()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftTitoKey" oninput="renderTito()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto max-h-[65vh]">
               <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
-                  <tr>
-                    <th class="px-4 py-3 text-left">Kategori</th>
-                    <th class="px-4 py-3 text-left">Store</th>
-                    <th class="px-4 py-3 text-left">Item</th>
-                    <th class="px-4 py-3 text-right">Qty</th>
-                    <th class="px-4 py-3 text-center">Bukti</th>
-                    <th class="px-4 py-3 text-center">Indicator</th>
-                    <th class="px-4 py-3 text-center">Aksi</th>
-                  </tr>
+                <thead class="bg-gray-50 text-xs text-gray-600 uppercase sticky top-0 z-10">
+                  <tr><th class="px-4 py-3 text-center">Tgl</th><th class="px-4 py-3 text-left">Kategori</th><th class="px-4 py-3 text-left">Store</th><th class="px-4 py-3 text-left">Item</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3 text-center">Bukti</th><th class="px-4 py-3 text-center">Indicator</th><th class="px-4 py-3 text-center">Aksi</th></tr>
                 </thead>
                 <tbody id="titoBody" class="divide-y divide-gray-100"></tbody>
               </table>
@@ -287,36 +375,60 @@
           </div>
         </section>
 
-        <!-- TAB: PROSES -->
-        <section id="tab-proses" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-            <h3 class="font-bold text-gray-800 mb-3">+ Catat Pengolahan Bahan</h3>
-            <input type="hidden" id="prosRow">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input id="prosKat" placeholder="Kategori (Buah Potong, Gula Cair...)" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="prosItem" placeholder="Item Bahan" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="prosUom" placeholder="UOM Bahan (Kg/Gram)" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="prosQty" type="number" step="0.01" placeholder="Process Qty" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="prosUomH" placeholder="UOM Hasil (Kg/Liter)" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="prosQtyH" type="number" step="0.01" placeholder="Hasil Qty" class="border rounded-xl px-3 py-2 text-sm">
+        <!-- TAB: WASTE (ALL DATES + FILTERS) -->
+        <section id="tab-waste" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-gray-800">Semua Data Waste Management</h3>
+              <div class="flex gap-2">
+                <button onclick="resetFilters('waste')" class="border px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
+                <button onclick="openWasteModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow">+ Tambah Waste</button>
+              </div>
             </div>
-            <div class="mt-3 flex gap-2">
-              <button onclick="submitProses()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-sm">Simpan Proses</button>
-              <button onclick="resetProsesForm()" class="border px-4 py-2 rounded-xl text-sm text-gray-600">Reset</button>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+              <select id="ftWasteKat" onchange="renderWaste()" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="">Semua Kategori</option><option>Waste Buah - Proses</option><option>Waste Buah - Sortir</option><option>Waste Buah - Potong / Open</option><option>Lemon - Infused Water</option><option>Retur</option><option>Waste - Lainnya</option></select>
+              <input id="ftWasteItem" oninput="renderWaste()" placeholder="Filter Item..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftWasteRem" oninput="renderWaste()" placeholder="Filter Remark..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftWasteFrom" type="number" min="1" max="31" oninput="renderWaste()" placeholder="Dari Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftWasteTo" type="number" min="1" max="31" oninput="renderWaste()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftWasteKey" oninput="renderWaste()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto max-h-[65vh]">
               <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
-                  <tr>
-                    <th class="px-4 py-3 text-left">Kategori</th>
-                    <th class="px-4 py-3 text-left">Item</th>
-                    <th class="px-4 py-3 text-right">Process Qty</th>
-                    <th class="px-4 py-3 text-right">Hasil Qty</th>
-                    <th class="px-4 py-3 text-center">Indicator</th>
-                    <th class="px-4 py-3 text-center">Aksi</th>
-                  </tr>
+                <thead class="bg-gray-50 text-xs text-gray-600 uppercase sticky top-0 z-10">
+                  <tr><th class="px-4 py-3 text-center">Tgl</th><th class="px-4 py-3 text-left">Kategori</th><th class="px-4 py-3 text-left">Item</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3 text-left">Remark</th><th class="px-4 py-3 text-center">Bukti</th><th class="px-4 py-3 text-center">Indicator</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+                </thead>
+                <tbody id="wasteBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PROSES (ALL DATES + FILTERS + DECIMAL MAX 3) -->
+        <section id="tab-proses" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-gray-800">Semua Data Proses Management</h3>
+              <div class="flex gap-2">
+                <button onclick="resetFilters('proses')" class="border px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
+                <button onclick="openProsModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow">+ Tambah Proses</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <input id="ftProsKat" oninput="renderProses()" placeholder="Filter Kategori..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftProsItem" oninput="renderProses()" placeholder="Filter Item..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftProsFrom" type="number" min="1" max="31" oninput="renderProses()" placeholder="Dari Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftProsTo" type="number" min="1" max="31" oninput="renderProses()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
+              <input id="ftProsKey" oninput="renderProses()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+            <div class="overflow-x-auto max-h-[65vh]">
+              <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-xs text-gray-600 uppercase sticky top-0 z-10">
+                  <tr><th class="px-4 py-3 text-center">Tgl</th><th class="px-4 py-3 text-left">Kategori</th><th class="px-4 py-3 text-left">Item</th><th class="px-4 py-3 text-right">Process Qty</th><th class="px-4 py-3 text-right">Hasil Qty</th><th class="px-4 py-3 text-center">Indicator</th><th class="px-4 py-3 text-center">Aksi</th></tr>
                 </thead>
                 <tbody id="prosBody" class="divide-y divide-gray-100"></tbody>
               </table>
@@ -324,52 +436,39 @@
           </div>
         </section>
 
-        <!-- TAB: WASTE -->
-        <section id="tab-waste" class="hidden space-y-4">
-          <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-            <h3 class="font-bold text-gray-800 mb-3">+ Catat Waste Management</h3>
-            <input type="hidden" id="wasteRow">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select id="wasteKat" class="border rounded-xl px-3 py-2 text-sm">
-                <option>Waste Buah - Proses</option>
-                <option>Waste Buah - Sortir</option>
-                <option>Waste Buah - Potong / Open</option>
-                <option>Lemon - Infused Water</option>
-                <option>Retur</option>
-                <option>Waste - Lainnya</option>
-              </select>
-              <input id="wasteItem" placeholder="Nama Item" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="wasteUom" placeholder="UOM (Kg, Pcs)" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="wasteQty" type="number" step="0.01" placeholder="Qty" class="border rounded-xl px-3 py-2 text-sm">
-              <input id="wasteEv" placeholder="Link Evidence (Imgur/Drive)" class="border rounded-xl px-3 py-2 text-sm">
-              <select id="wasteRemark" class="border rounded-xl px-3 py-2 text-sm">
-                <option>Spoilage</option>
-                <option>Compliment</option>
-                <option>Preparation Error</option>
-                <option>Not in accordance with the standard</option>
-              </select>
-            </div>
-            <div class="mt-3 flex gap-2">
-              <button onclick="submitWaste()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2 rounded-xl text-sm">Simpan Waste</button>
-              <button onclick="resetWasteForm()" class="border px-4 py-2 rounded-xl text-sm text-gray-600">Reset</button>
+        <!-- TAB: DAILY SO MATRIX (FROZEN COLUMNS) -->
+        <section id="tab-daily" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center gap-2 justify-between">
+            <div class="flex flex-wrap gap-1.5" id="dailyCatChips"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="dailyFrom" type="number" min="1" max="31" value="1" onchange="renderDailyMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="Dari Tgl">
+              <span class="text-xs text-gray-400">s/d</span>
+              <input id="dailyTo" type="number" min="1" max="31" value="31" onchange="renderDailyMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs" title="S/d Tgl">
+              <input id="dailySearch" oninput="renderDailyMatrix()" placeholder="Cari SKU / item..." class="border rounded-xl px-3 py-1.5 text-xs">
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-xs text-gray-600 uppercase">
-                  <tr>
-                    <th class="px-4 py-3 text-left">Kategori</th>
-                    <th class="px-4 py-3 text-left">Item</th>
-                    <th class="px-4 py-3 text-right">Qty</th>
-                    <th class="px-4 py-3 text-left">Remark</th>
-                    <th class="px-4 py-3 text-center">Bukti</th>
-                    <th class="px-4 py-3 text-center">Indicator</th>
-                    <th class="px-4 py-3 text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody id="wasteBody" class="divide-y divide-gray-100"></tbody>
-              </table>
+            <div class="matrix-wrap">
+              <table class="matrix-table w-full" id="dailyMatrixTable"></table>
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-500">Perubahan angka otomatis tersimpan ke Google Sheets saat Anda pindah kotak (blur/Enter).</p>
+        </section>
+
+        <!-- TAB: KITCHEN SO MATRIX (FROZEN COLUMNS) -->
+        <section id="tab-kitchen" class="hidden space-y-3">
+          <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-wrap items-center gap-2 justify-between">
+            <input id="kitSearch" oninput="renderKitchenMatrix()" placeholder="Cari perlengkapan / SKU..." class="border rounded-xl px-3 py-1.5 text-xs w-full sm:w-64">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-500">Rentang Tgl:</span>
+              <input id="kitFrom" type="number" min="1" max="31" value="1" onchange="renderKitchenMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs">
+              <span class="text-xs text-gray-400">s/d</span>
+              <input id="kitTo" type="number" min="1" max="31" value="31" onchange="renderKitchenMatrix()" class="w-16 border rounded-lg px-2 py-1 text-xs">
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm">
+            <div class="matrix-wrap">
+              <table class="matrix-table w-full" id="kitMatrixTable"></table>
             </div>
           </div>
         </section>
@@ -379,20 +478,22 @@
 
     <!-- MOBILE BOTTOM NAV -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex justify-around py-2 z-30 text-[10px] font-semibold">
-      <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="flex flex-col items-center gap-0.5 text-emerald-700">🏠<span>Home</span></button>
-      <button onclick="switchTab('tito')" data-mtab="tito" class="flex flex-col items-center gap-0.5 text-gray-500">📦<span>In Tito</span></button>
-      <button onclick="switchTab('waste')" data-mtab="waste" class="flex flex-col items-center gap-0.5 text-gray-500">🗑️<span>Waste</span></button>
-      <button onclick="switchTab('proses')" data-mtab="proses" class="flex flex-col items-center gap-0.5 text-gray-500">⚙️<span>Proses</span></button>
-      <button onclick="switchTab('daily')" data-mtab="daily" class="flex flex-col items-center gap-0.5 text-gray-500">📊<span>Daily SO</span></button>
-      <button onclick="switchTab('kitchen')" data-mtab="kitchen" class="flex flex-col items-center gap-0.5 text-gray-500">👨‍🍳<span>Kitchen</span></button>
+      <button onclick="switchTab('dashboard')" class="flex flex-col items-center">🏠<span>Home</span></button>
+      <button onclick="switchTab('tito')" class="flex flex-col items-center">📦<span>In Tito</span></button>
+      <button onclick="switchTab('waste')" class="flex flex-col items-center">🗑️<span>Waste</span></button>
+      <button onclick="switchTab('proses')" class="flex flex-col items-center">⚙️<span>Proses</span></button>
+      <button onclick="switchTab('daily')" class="flex flex-col items-center">📊<span>Daily SO</span></button>
+      <button onclick="switchTab('kitchen')" class="flex flex-col items-center">👨‍🍳<span>Kitchen</span></button>
     </nav>
   </div>
 
 <script>
   const state = {
     email: '', fileId: '', storeName: '', yearName: '', monthName: '',
-    day: new Date().getDate(), activeTab: 'dashboard',
-    dailyItems: [], dailyCat: 'SEMUA', kitItems: [],
+    day: new Date().getDate(), activeTab: 'dashboard', isSaving: false,
+    masterItems: [], pendingDel: null,
+    dailyMatrix: null, dailyCat: 'SEMUA',
+    kitMatrix: null,
     titoRows: [], prosRows: [], wasteRows: []
   };
 
@@ -403,38 +504,68 @@
     el.className = 'toast px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold text-white ' + (err ? 'bg-red-600' : 'bg-emerald-700');
     setTimeout(() => el.classList.add('hidden'), 2600);
   }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  function safeCloseModal(id) { if (!state.isSaving) closeModal(id); }
+
+  // P2: Format angka maksimal 3 desimal (tanpa trailing zero)
+  function fmtNum(val) {
+    if (val === '' || val === null || val === undefined) return '';
+    const n = parseFloat(val);
+    if (isNaN(n)) return val;
+    return parseFloat(n.toFixed(3)).toString();
+  }
+
+  function noteBadge(note) {
+    if (!note) return '';
+    const safe = String(note).replace(/'/g, "\\'").replace(/\n/g, '\\n');
+    return `<button onclick="openNote('${safe}')" class="w-5 h-5 rounded-full bg-red-100 text-red-600 font-extrabold text-[11px] inline-flex items-center justify-center hover:bg-red-200 ml-1" title="Catatan CC">!</button>`;
+  }
   function openNote(txt) {
     document.getElementById('noteModalText').textContent = txt;
     document.getElementById('noteModal').classList.remove('hidden');
   }
-  function closeNote() { document.getElementById('noteModal').classList.add('hidden'); }
-
-  function noteBadge(note) {
-    if (!note) return '';
-    const safe = note.replace(/'/g, "\\'").replace(/\n/g, '\\n');
-    return `<button onclick="openNote('${safe}')" title="Lihat Catatan CC" class="w-6 h-6 rounded-full bg-red-100 text-red-600 font-extrabold text-xs inline-flex items-center justify-center hover:bg-red-200">!</button>`;
-  }
-
   function indBadge(ind, note) {
     const u = String(ind || '').toUpperCase().trim();
-    let badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500">${ind || '-'}</span>`;
-    if (u === 'CLEAR') badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">CLEAR</span>`;
-    else if (u) badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">${ind}</span>`;
-    return `<div class="inline-flex items-center gap-1">${badge}${noteBadge(note)}</div>`;
+    let b = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500">${ind || '-'}</span>`;
+    if (u === 'CLEAR') b = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">CLEAR</span>`;
+    else if (u) b = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">${ind}</span>`;
+    return `<div class="inline-flex items-center">${b}${noteBadge(note)}</div>`;
+  }
+
+  // P0: Evidence Preview Modal (Imgur / Direct URL)
+  function previewEvidence(url) {
+    const img = document.getElementById('imgPreviewEl');
+    const err = document.getElementById('imgErrorMsg');
+    const fb = document.getElementById('imgFallbackLink');
+    err.classList.add('hidden');
+    img.classList.remove('hidden');
+    fb.href = url;
+
+    let src = String(url || '').trim();
+    const imgurId = src.match(/imgur\.com\/(?:a\/|gallery\/)?([a-zA-Z0-9]+)/i);
+    if (imgurId && !/\.(jpg|jpeg|png|webp|gif)$/i.test(src)) {
+      src = 'https://i.imgur.com/' + imgurId[1] + '.jpg';
+    }
+    img.onerror = () => { img.classList.add('hidden'); err.classList.remove('hidden'); };
+    img.src = src;
+    document.getElementById('imgModal').classList.remove('hidden');
+  }
+
+  function evidenceBtn(url) {
+    if (!url) return '<span class="text-xs text-gray-300">-</span>';
+    const safe = String(url).replace(/'/g, "\\'");
+    return `<button onclick="previewEvidence('${safe}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold">Lihat Bukti</button>`;
   }
 
   /* ---- INIT LOGIN ---- */
   window.onload = function() {
     const daySel = document.getElementById('daySelect');
-    for (let i = 1; i <= 31; i++) {
-      daySel.innerHTML += `<option value="${i}" ${i === state.day ? 'selected' : ''}>${i}</option>`;
-    }
+    for (let i = 1; i <= 31; i++) daySel.innerHTML += `<option value="${i}" ${i === state.day ? 'selected' : ''}>${i}</option>`;
     google.script.run.withSuccessHandler(res => {
       state.email = res.email || 'Akun Google';
       document.getElementById('loginEmail').textContent = 'Login sebagai: ' + state.email;
-      const sy = document.getElementById('selYear');
-      sy.innerHTML = '<option value="">-- Pilih Tahun --</option>' + res.years.map(y => `<option value="${y.id}">${y.name}</option>`).join('');
-    }).withFailureHandler(e => toast('Gagal memuat tahun: ' + e.message, true)).getYears();
+      document.getElementById('selYear').innerHTML = '<option value="">-- Pilih Tahun --</option>' + res.years.map(y => `<option value="${y.id}">${y.name}</option>`).join('');
+    }).withFailureHandler(e => toast(e.message, true)).getYears();
   };
 
   function loadMonths() {
@@ -443,12 +574,10 @@
     const ss = document.getElementById('selStore');
     ss.innerHTML = '<option value="">-- Pilih bulan dulu --</option>'; ss.disabled = true;
     document.getElementById('btnEnter').disabled = true;
-    document.getElementById('storeHint').textContent = '';
-    if (!yId) { sm.innerHTML = '<option value="">-- Pilih tahun dulu --</option>'; sm.disabled = true; return; }
+    if (!yId) { sm.disabled = true; return; }
     showLoader(true);
     google.script.run.withSuccessHandler(months => {
-      showLoader(false);
-      sm.disabled = false;
+      showLoader(false); sm.disabled = false;
       sm.innerHTML = '<option value="">-- Pilih Bulan --</option>' + months.map(m => `<option value="${m.id}">${m.label} (${m.name})</option>`).join('');
     }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getMonths(yId);
   }
@@ -462,22 +591,18 @@
     google.script.run.withSuccessHandler(res => {
       showLoader(false);
       if (!res.stores.length) {
-        ss.disabled = true;
-        ss.innerHTML = '<option value="">Tidak ada akses Editor</option>';
-        document.getElementById('storeHint').textContent = 'Email Anda tidak terdaftar sebagai Editor di bulan ini.';
-        return;
+        ss.disabled = true; ss.innerHTML = '<option value="">Tidak ada akses Editor</option>';
+        document.getElementById('storeHint').textContent = 'Email Anda bukan Editor di bulan ini.'; return;
       }
       ss.disabled = false;
       ss.innerHTML = (res.stores.length > 1 ? '<option value="">-- Pilih Store --</option>' : '') +
         res.stores.map(s => `<option value="${s.id}" data-name="${s.storeName}">${s.storeName}</option>`).join('');
-      document.getElementById('storeHint').textContent = `Ditemukan ${res.stores.length} store yang dapat Anda edit.`;
+      document.getElementById('storeHint').textContent = `Ditemukan ${res.stores.length} store.`;
       checkEnterBtn();
     }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getStores(mId);
   }
 
-  function checkEnterBtn() {
-    document.getElementById('btnEnter').disabled = !document.getElementById('selStore').value;
-  }
+  function checkEnterBtn() { document.getElementById('btnEnter').disabled = !document.getElementById('selStore').value; }
 
   function enterApp() {
     const sy = document.getElementById('selYear'), sm = document.getElementById('selMonth'), ss = document.getElementById('selStore');
@@ -490,18 +615,26 @@
     document.getElementById('avatarInit').textContent = state.storeName.slice(0, 2).toUpperCase();
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
+
+    // Preload master items untuk dropdown dinamis
+    google.script.run.withSuccessHandler(list => { state.masterItems = list; }).getMasterItems(state.fileId, false);
     switchTab('dashboard');
   }
 
   function logout() {
-    state.fileId = '';
+    state.fileId = ''; state.dailyMatrix = null; state.kitMatrix = null;
+    state.titoRows = []; state.prosRows = []; state.wasteRows = [];
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
   }
 
+  function stepDay(delta) {
+    const n = Math.min(31, Math.max(1, state.day + delta));
+    state.day = n; document.getElementById('daySelect').value = n; onDayChange();
+  }
   function onDayChange() {
     state.day = parseInt(document.getElementById('daySelect').value, 10) || 1;
-    switchTab(state.activeTab);
+    if (state.activeTab === 'dashboard') loadDashboard(true);
   }
 
   function switchTab(tab) {
@@ -515,21 +648,21 @@
     });
     const titles = {
       dashboard: [`Selamat datang, Tim ${state.storeName} 👋`, 'Ringkasan operasional harian toko.'],
-      daily: ['Daily Stock Opname', `Input stok akhir fisik tanggal ${state.day}`],
-      kitchen: ['Kitchen Supplies SO', `Input ending stock perlengkapan tanggal ${state.day}`],
-      tito: ['In / TITO', 'Pencatatan barang masuk, Transfer IN, dan Transfer OUT.'],
-      proses: ['Proses Management', 'Pencatatan pengolahan bahan baku ke hasil olahan.'],
-      waste: ['Waste Management', 'Pencatatan barang rusak, sortiran, retur, atau compliment.']
+      tito: ['In / TITO Management', 'Semua transaksi barang masuk & transfer antar store.'],
+      waste: ['Waste Management', 'Semua catatan barang rusak, sortiran, retur & compliment.'],
+      proses: ['Proses Management', 'Semua pengolahan bahan baku (angka maks. 3 desimal).'],
+      daily: ['Daily Stock Opname', 'Geser ke kanan untuk semua tanggal (SKU, Item, Stok Awal terkunci).'],
+      kitchen: ['Kitchen Supplies — SO', 'Geser ke kanan untuk semua tanggal (SKU, Item, Beg. Stock terkunci).']
     };
     document.getElementById('pageTitle').textContent = titles[tab][0];
     document.getElementById('pageSub').textContent = titles[tab][1];
 
-    if (tab === 'dashboard') loadDashboard();
-    if (tab === 'daily') loadDailySO();
-    if (tab === 'kitchen') loadKitchenSO();
-    if (tab === 'tito') loadTito();
-    if (tab === 'proses') loadProses();
-    if (tab === 'waste') loadWaste();
+    if (tab === 'dashboard') loadDashboard(false);
+    if (tab === 'tito') state.titoRows.length ? renderTito() : loadTito();
+    if (tab === 'waste') state.wasteRows.length ? renderWaste() : loadWaste();
+    if (tab === 'proses') state.prosRows.length ? renderProses() : loadProses();
+    if (tab === 'daily') state.dailyMatrix ? renderDailyMatrix() : loadDailyMatrix();
+    if (tab === 'kitchen') state.kitMatrix ? renderKitchenMatrix() : loadKitchenMatrix();
   }
 
   /* ---- DASHBOARD ---- */
@@ -546,250 +679,393 @@
       const rows = [
         ['Daily SO', `${d.daily.filled}/${d.daily.total} item`, d.daily.filled > 0, d.daily.alerts],
         ['Kitchen SO', `${d.kitchen.filled}/${d.kitchen.total} item`, d.kitchen.filled > 0, d.kitchen.alerts],
-        ['In / TITO', `${d.tito.count} baris`, d.tito.count > 0, d.tito.alerts],
-        ['Proses', `${d.proses.count} baris`, d.proses.count > 0, d.proses.alerts],
-        ['Waste', `${d.waste.count} baris`, d.waste.count > 0, d.waste.alerts]
+        ['In / TITO', `${d.tito.count} baris (Total ${d.tito.totalAll})`, d.tito.count > 0, d.tito.alerts],
+        ['Proses', `${d.proses.count} baris (Total ${d.proses.totalAll})`, d.proses.count > 0, d.proses.alerts],
+        ['Waste', `${d.waste.count} baris (Total ${d.waste.totalAll})`, d.waste.count > 0, d.waste.alerts]
       ];
       document.getElementById('dashTableBody').innerHTML = rows.map(r => `
-        <tr>
-          <td class="px-5 py-3 font-semibold">${r[0]}</td>
-          <td class="px-5 py-3">${r[1]}</td>
-          <td class="px-5 py-3">${r[2] ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ Tersimpan</span>' : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-500">Kosong</span>'}</td>
-          <td class="px-5 py-3">${r[3] ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-600">! ${r[3]} Catatan</span>` : '<span class="text-xs text-gray-400">Clear</span>'}</td>
-        </tr>`).join('');
+        <tr><td class="px-5 py-3 font-semibold">${r[0]}</td><td class="px-5 py-3">${r[1]}</td>
+        <td class="px-5 py-3">${r[2] ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">✓ Tersimpan</span>' : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-500">Kosong</span>'}</td>
+        <td class="px-5 py-3">${r[3] ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-600">! ${r[3]} Catatan</span>` : '<span class="text-xs text-gray-400">Clear</span>'}</td></tr>`).join('');
     }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getDashboardSummary(state.fileId, state.day);
   }
 
-  /* ---- DAILY SO ---- */
-  function loadDailySO() {
-    showLoader(true);
-    google.script.run.withSuccessHandler(res => {
-      showLoader(false);
-      state.dailyItems = res.items;
-      const chips = ['SEMUA', ...res.categories];
-      document.getElementById('dailyCatChips').innerHTML = chips.map(c =>
-        `<button onclick="state.dailyCat='${c}';renderDailySO()" class="px-3 py-1 rounded-full text-xs font-bold ${state.dailyCat===c?'bg-emerald-700 text-white':'bg-gray-100 text-gray-600'}">${c}</button>`
-      ).join('');
-      renderDailySO();
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getDailySO(state.fileId, state.day);
+  /* ---- MASTER ITEM OPTIONS ---- */
+  function buildItemOptions(selected) {
+    return '<option value="">-- Pilih Item --</option>' + state.masterItems.map(it =>
+      `<option value="${it.name.replace(/"/g, '&quot;')}" data-uom="${it.uom}" ${it.name === selected ? 'selected' : ''}>${it.name} (${it.uom})</option>`
+    ).join('');
   }
 
-  function renderDailySO() {
-    const q = document.getElementById('dailySearch').value.toLowerCase();
-    const list = state.dailyItems.filter(it =>
-      (state.dailyCat === 'SEMUA' || it.category === state.dailyCat) &&
-      (it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q))
-    );
-    document.getElementById('dailyTableBody').innerHTML = list.map(it => `
-      <tr>
-        <td class="px-4 py-2.5 text-xs text-gray-500 font-mono whitespace-nowrap">${it.sku}</td>
-        <td class="px-4 py-2.5 font-semibold">${it.name}</td>
-        <td class="px-4 py-2.5 text-center text-xs text-gray-500">${it.awalUtuh} ${it.uomUtuh} | ${it.awalPotong} ${it.uomPotong}</td>
-        <td class="px-4 py-2.5 text-center">
-          <div class="inline-flex items-center gap-1">
-            <input type="number" step="0.01" value="${it.akhirUtuh}" onchange="updateDailyLocal(${it.row},'akhirUtuh',this.value)" class="w-20 border rounded-lg px-2 py-1 text-right text-sm">
-            <span class="text-[11px] text-gray-500 w-9 text-left">${it.uomUtuh}</span>
-          </div>
-        </td>
-        <td class="px-4 py-2.5 text-center">
-          ${it.potongDisabled ? '<span class="text-xs text-gray-300">-</span>' : `
-          <div class="inline-flex items-center gap-1">
-            <input type="number" step="0.01" value="${it.akhirPotong}" onchange="updateDailyLocal(${it.row},'akhirPotong',this.value)" class="w-20 border rounded-lg px-2 py-1 text-right text-sm">
-            <span class="text-[11px] text-gray-500 w-9 text-left">${it.uomPotong}</span>
-          </div>`}
-        </td>
-        <td class="px-4 py-2.5 text-center">${noteBadge(it.note)}</td>
-      </tr>`).join('');
-  }
-  function updateDailyLocal(row, field, val) {
-    const it = state.dailyItems.find(x => x.row === row);
-    if (it) it[field] = val;
-  }
-  function submitDailySO() {
-    showLoader(true);
-    google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('Daily SO berhasil disimpan!');
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).saveDailySO(state.fileId, state.day, state.dailyItems);
-  }
-
-  /* ---- KITCHEN SO ---- */
-  function loadKitchenSO() {
-    showLoader(true);
-    google.script.run.withSuccessHandler(res => {
-      showLoader(false); state.kitItems = res.items; renderKitchenSO();
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getKitchenSO(state.fileId, state.day);
-  }
-  function renderKitchenSO() {
-    const q = document.getElementById('kitSearch').value.toLowerCase();
-    const list = state.kitItems.filter(it => it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q));
-    document.getElementById('kitTableBody').innerHTML = list.map(it => `
-      <tr>
-        <td class="px-4 py-2.5 text-xs text-gray-500 font-mono">${it.sku}</td>
-        <td class="px-4 py-2.5 font-semibold">${it.name}</td>
-        <td class="px-4 py-2.5 text-center text-xs">${it.uom}</td>
-        <td class="px-4 py-2.5 text-center text-xs text-gray-500">${it.begStock}</td>
-        <td class="px-4 py-2.5 text-center text-xs text-emerald-700 font-bold">${it.totalIn}</td>
-        <td class="px-4 py-2.5 text-center"><input type="number" step="0.01" value="${it.endingStock}" onchange="updateKitLocal(${it.row},this.value)" class="w-20 border rounded-lg px-2 py-1 text-right text-sm"></td>
-        <td class="px-4 py-2.5 text-center">${noteBadge(it.note)}</td>
-      </tr>`).join('');
-  }
-  function updateKitLocal(row, val) {
-    const it = state.kitItems.find(x => x.row === row);
-    if (it) it.endingStock = val;
-  }
-  function submitKitchenSO() {
-    showLoader(true);
-    google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('Kitchen SO berhasil disimpan!');
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).saveKitchenSO(state.fileId, state.day, state.kitItems);
-  }
-
-  /* ---- IN / TITO ---- */
+  /* ---- INTITO MODAL & TABLE ---- */
   function loadTito() {
     showLoader(true);
-    google.script.run.withSuccessHandler(rows => {
-      showLoader(false); state.titoRows = rows;
-      document.getElementById('titoBody').innerHTML = rows.length ? rows.map((r, idx) => `
-        <tr>
-          <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
-          <td class="px-4 py-2.5">${r.store}</td>
-          <td class="px-4 py-2.5">${r.item}</td>
-          <td class="px-4 py-2.5 text-right">${r.qty} ${r.uom}</td>
-          <td class="px-4 py-2.5 text-center">${r.link ? `<a href="${r.link}" target="_blank" class="text-blue-600 underline text-xs">Link</a>` : '-'}</td>
-          <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
-          <td class="px-4 py-2.5 text-center space-x-2">
-            <button onclick="editTito(${idx})" class="text-blue-600 text-xs font-bold">Edit</button>
-            <button onclick="delLog('tito',${r.row})" class="text-red-600 text-xs font-bold">Hapus</button>
-          </td>
-        </tr>`).join('') : '<tr><td colspan="7" class="text-center py-6 text-gray-400">Belum ada transaksi tanggal ini.</td></tr>';
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getInTito(state.fileId, state.day);
+    google.script.run.withSuccessHandler(rows => { showLoader(false); state.titoRows = rows; renderTito(); })
+      .withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getInTitoAll(state.fileId);
   }
-  function editTito(idx) {
-    const r = state.titoRows[idx];
-    document.getElementById('titoRow').value = r.row;
-    document.getElementById('titoKat').value = r.kategori;
-    document.getElementById('titoStore').value = r.store;
-    document.getElementById('titoItem').value = r.item;
-    document.getElementById('titoUom').value = r.uom;
-    document.getElementById('titoQty').value = r.qty;
-    document.getElementById('titoLink').value = r.link;
+  function renderTito() {
+    const kat = document.getElementById('ftTitoKat').value;
+    const it = document.getElementById('ftTitoItem').value.toLowerCase();
+    const st = document.getElementById('ftTitoStore').value.toLowerCase();
+    const fr = parseInt(document.getElementById('ftTitoFrom').value, 10) || 1;
+    const to = parseInt(document.getElementById('ftTitoTo').value, 10) || 31;
+    const kw = document.getElementById('ftTitoKey').value.toLowerCase();
+
+    const list = state.titoRows.filter(r => {
+      const d = parseInt(r.date, 10) || 0;
+      if (d < fr || d > to) return false;
+      if (kat && r.kategori !== kat) return false;
+      if (it && !String(r.item).toLowerCase().includes(it)) return false;
+      if (st && !String(r.store).toLowerCase().includes(st)) return false;
+      if (kw && !(`${r.kategori} ${r.store} ${r.item} ${r.indicator}`).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('titoBody').innerHTML = list.length ? list.map(r => `
+      <tr class="hover:bg-gray-50/70">
+        <td class="px-4 py-2.5 text-center font-bold">${r.date}</td>
+        <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
+        <td class="px-4 py-2.5">${r.store}</td>
+        <td class="px-4 py-2.5">${r.item}</td>
+        <td class="px-4 py-2.5 text-right font-semibold">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${r.uom}</span></td>
+        <td class="px-4 py-2.5 text-center">${evidenceBtn(r.link)}</td>
+        <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
+        <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
+          <button onclick="openTitoModal(${r.row})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button>
+          <button onclick="askDelete('tito', ${r.row}, 'Tgl ${r.date} • ${r.kategori} • ${r.item} (${fmtNum(r.qty)} ${r.uom})')" class="text-red-600 text-xs font-bold hover:underline">Hapus</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="8" class="text-center py-8 text-gray-400">Tidak ada data sesuai filter.</td></tr>';
   }
-  function resetTitoForm() {
-    ['titoRow','titoStore','titoItem','titoUom','titoQty','titoLink'].forEach(id => document.getElementById(id).value = '');
+  function addTitoItemRow(item = '', uom = '', qty = '') {
+    const wrap = document.getElementById('titoItemRows');
+    const div = document.createElement('div');
+    div.className = 'grid grid-cols-12 gap-2 items-center tito-item-row';
+    div.innerHTML = `
+      <select onchange="this.parentElement.querySelector('.tito-uom').value=this.options[this.selectedIndex].dataset.uom||''" class="col-span-6 border rounded-xl px-2.5 py-2 text-xs tito-sel">${buildItemOptions(item)}</select>
+      <input readonly value="${uom}" placeholder="UOM" class="col-span-2 border rounded-xl px-2 py-2 text-xs bg-gray-100 text-center tito-uom">
+      <input type="number" step="0.001" value="${qty}" placeholder="Qty" class="col-span-3 border rounded-xl px-2.5 py-2 text-xs tito-qty">
+      <button onclick="this.parentElement.remove()" class="col-span-1 text-red-500 font-bold text-lg hover:bg-red-50 rounded-lg">&times;</button>`;
+    wrap.appendChild(div);
   }
-  function submitTito() {
-    const payload = {
-      row: document.getElementById('titoRow').value, date: state.day,
-      kategori: document.getElementById('titoKat').value, store: document.getElementById('titoStore').value,
-      item: document.getElementById('titoItem').value, uom: document.getElementById('titoUom').value,
-      qty: document.getElementById('titoQty').value, link: document.getElementById('titoLink').value
-    };
-    showLoader(true);
+  function openTitoModal(editRow) {
+    document.getElementById('titoModalErr').classList.add('hidden');
+    const wrap = document.getElementById('titoItemRows'); wrap.innerHTML = '';
+    if (editRow) {
+      const r = state.titoRows.find(x => x.row === editRow);
+      document.getElementById('titoModalTitle').textContent = 'Edit Transaksi In / TITO';
+      document.getElementById('mTitoRow').value = r.row;
+      document.getElementById('mTitoDate').value = r.date;
+      document.getElementById('mTitoKat').value = r.kategori;
+      document.getElementById('mTitoStore').value = r.store;
+      document.getElementById('mTitoLink').value = r.link || '';
+      document.getElementById('btnAddTitoItem').classList.add('hidden');
+      addTitoItemRow(r.item, r.uom, r.qty);
+    } else {
+      document.getElementById('titoModalTitle').textContent = 'Tambah Transaksi In / TITO';
+      document.getElementById('mTitoRow').value = '';
+      document.getElementById('mTitoDate').value = state.day;
+      document.getElementById('mTitoStore').value = '';
+      document.getElementById('mTitoLink').value = '';
+      document.getElementById('btnAddTitoItem').classList.remove('hidden');
+      addTitoItemRow();
+    }
+    document.getElementById('titoModal').classList.remove('hidden');
+  }
+  function submitTitoModal() {
+    const err = document.getElementById('titoModalErr');
+    const rows = Array.from(document.querySelectorAll('.tito-item-row')).map(el => ({
+      item: el.querySelector('.tito-sel').value,
+      uom: el.querySelector('.tito-uom').value,
+      qty: el.querySelector('.tito-qty').value
+    }));
+    const store = document.getElementById('mTitoStore').value.trim();
+    if (!store || !rows.length || rows.some(x => !x.item || !x.qty)) {
+      err.textContent = 'Lengkapi Store/Supplier, Item, dan Quantity di semua baris.';
+      err.classList.remove('hidden'); return;
+    }
+    err.classList.add('hidden');
+    state.isSaving = true; showLoader(true);
     google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('In / TITO tersimpan!'); resetTitoForm(); loadTito();
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).saveInTito(state.fileId, payload);
+      state.isSaving = false; showLoader(false); closeModal('titoModal'); toast('Transaksi In / TITO tersimpan!'); loadTito();
+    }).withFailureHandler(e => { state.isSaving = false; showLoader(false); toast(e.message, true); })
+      .saveInTitoBatch(state.fileId, {
+        row: document.getElementById('mTitoRow').value,
+        date: parseInt(document.getElementById('mTitoDate').value, 10) || state.day,
+        kategori: document.getElementById('mTitoKat').value,
+        store, link: document.getElementById('mTitoLink').value.trim(), items: rows
+      });
   }
 
-  /* ---- PROSES ---- */
-  function loadProses() {
-    showLoader(true);
-    google.script.run.withSuccessHandler(rows => {
-      showLoader(false); state.prosRows = rows;
-      document.getElementById('prosBody').innerHTML = rows.length ? rows.map((r, idx) => `
-        <tr>
-          <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
-          <td class="px-4 py-2.5">${r.item}</td>
-          <td class="px-4 py-2.5 text-right">${r.processQty} ${r.uom}</td>
-          <td class="px-4 py-2.5 text-right">${r.hasilQty} ${r.uomHasil}</td>
-          <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
-          <td class="px-4 py-2.5 text-center space-x-2">
-            <button onclick="editProses(${idx})" class="text-blue-600 text-xs font-bold">Edit</button>
-            <button onclick="delLog('proses',${r.row})" class="text-red-600 text-xs font-bold">Hapus</button>
-          </td>
-        </tr>`).join('') : '<tr><td colspan="6" class="text-center py-6 text-gray-400">Belum ada proses tanggal ini.</td></tr>';
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getProses(state.fileId, state.day);
-  }
-  function editProses(idx) {
-    const r = state.prosRows[idx];
-    document.getElementById('prosRow').value = r.row;
-    document.getElementById('prosKat').value = r.kategori;
-    document.getElementById('prosItem').value = r.item;
-    document.getElementById('prosUom').value = r.uom;
-    document.getElementById('prosQty').value = r.processQty;
-    document.getElementById('prosUomH').value = r.uomHasil;
-    document.getElementById('prosQtyH').value = r.hasilQty;
-  }
-  function resetProsesForm() {
-    ['prosRow','prosKat','prosItem','prosUom','prosQty','prosUomH','prosQtyH'].forEach(id => document.getElementById(id).value = '');
-  }
-  function submitProses() {
-    const payload = {
-      row: document.getElementById('prosRow').value, date: state.day,
-      kategori: document.getElementById('prosKat').value, item: document.getElementById('prosItem').value,
-      uom: document.getElementById('prosUom').value, processQty: document.getElementById('prosQty').value,
-      uomHasil: document.getElementById('prosUomH').value, hasilQty: document.getElementById('prosQtyH').value
-    };
-    showLoader(true);
-    google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('Proses tersimpan!'); resetProsesForm(); loadProses();
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).saveProses(state.fileId, payload);
-  }
-
-  /* ---- WASTE ---- */
+  /* ---- WASTE MODAL & TABLE ---- */
   function loadWaste() {
     showLoader(true);
-    google.script.run.withSuccessHandler(rows => {
-      showLoader(false); state.wasteRows = rows;
-      document.getElementById('wasteBody').innerHTML = rows.length ? rows.map((r, idx) => `
-        <tr>
-          <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
-          <td class="px-4 py-2.5">${r.item}</td>
-          <td class="px-4 py-2.5 text-right">${r.qty} ${r.uom}</td>
-          <td class="px-4 py-2.5 text-xs">${r.remark}</td>
-          <td class="px-4 py-2.5 text-center">${r.evidence ? `<a href="${r.evidence}" target="_blank" class="text-blue-600 underline text-xs">Link</a>` : '-'}</td>
-          <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
-          <td class="px-4 py-2.5 text-center space-x-2">
-            <button onclick="editWaste(${idx})" class="text-blue-600 text-xs font-bold">Edit</button>
-            <button onclick="delLog('waste',${r.row})" class="text-red-600 text-xs font-bold">Hapus</button>
-          </td>
-        </tr>`).join('') : '<tr><td colspan="7" class="text-center py-6 text-gray-400">Belum ada waste tanggal ini.</td></tr>';
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getWaste(state.fileId, state.day);
+    google.script.run.withSuccessHandler(rows => { showLoader(false); state.wasteRows = rows; renderWaste(); })
+      .withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getWasteAll(state.fileId);
   }
-  function editWaste(idx) {
-    const r = state.wasteRows[idx];
-    document.getElementById('wasteRow').value = r.row;
-    document.getElementById('wasteKat').value = r.kategori;
-    document.getElementById('wasteItem').value = r.item;
-    document.getElementById('wasteUom').value = r.uom;
-    document.getElementById('wasteQty').value = r.qty;
-    document.getElementById('wasteEv').value = r.evidence;
-    document.getElementById('wasteRemark').value = r.remark;
+  function renderWaste() {
+    const kat = document.getElementById('ftWasteKat').value;
+    const it = document.getElementById('ftWasteItem').value.toLowerCase();
+    const rm = document.getElementById('ftWasteRem').value.toLowerCase();
+    const fr = parseInt(document.getElementById('ftWasteFrom').value, 10) || 1;
+    const to = parseInt(document.getElementById('ftWasteTo').value, 10) || 31;
+    const kw = document.getElementById('ftWasteKey').value.toLowerCase();
+
+    const list = state.wasteRows.filter(r => {
+      const d = parseInt(r.date, 10) || 0;
+      if (d < fr || d > to) return false;
+      if (kat && r.kategori !== kat) return false;
+      if (it && !String(r.item).toLowerCase().includes(it)) return false;
+      if (rm && !String(r.remark).toLowerCase().includes(rm)) return false;
+      if (kw && !(`${r.kategori} ${r.item} ${r.remark} ${r.indicator}`).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('wasteBody').innerHTML = list.length ? list.map(r => `
+      <tr class="hover:bg-gray-50/70">
+        <td class="px-4 py-2.5 text-center font-bold">${r.date}</td>
+        <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
+        <td class="px-4 py-2.5">${r.item}</td>
+        <td class="px-4 py-2.5 text-right font-semibold">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${r.uom}</span></td>
+        <td class="px-4 py-2.5 text-xs">${r.remark}</td>
+        <td class="px-4 py-2.5 text-center">${evidenceBtn(r.evidence)}</td>
+        <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
+        <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
+          <button onclick="openWasteModal(${r.row})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button>
+          <button onclick="askDelete('waste', ${r.row}, 'Tgl ${r.date} • ${r.item} (${fmtNum(r.qty)} ${r.uom})')" class="text-red-600 text-xs font-bold hover:underline">Hapus</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="8" class="text-center py-8 text-gray-400">Tidak ada data sesuai filter.</td></tr>';
   }
-  function resetWasteForm() {
-    ['wasteRow','wasteItem','wasteUom','wasteQty','wasteEv'].forEach(id => document.getElementById(id).value = '');
+  function syncWasteUom() {
+    const sel = document.getElementById('mWasteItem');
+    document.getElementById('mWasteUom').value = sel.options[sel.selectedIndex]?.dataset?.uom || '';
   }
-  function submitWaste() {
-    const payload = {
-      row: document.getElementById('wasteRow').value, date: state.day,
-      kategori: document.getElementById('wasteKat').value, item: document.getElementById('wasteItem').value,
-      uom: document.getElementById('wasteUom').value, qty: document.getElementById('wasteQty').value,
-      evidence: document.getElementById('wasteEv').value, remark: document.getElementById('wasteRemark').value
-    };
-    showLoader(true);
+  function openWasteModal(editRow) {
+    document.getElementById('wasteModalErr').classList.add('hidden');
+    const sel = document.getElementById('mWasteItem');
+    if (editRow) {
+      const r = state.wasteRows.find(x => x.row === editRow);
+      document.getElementById('wasteModalTitle').textContent = 'Edit Catatan Waste';
+      sel.innerHTML = buildItemOptions(r.item);
+      document.getElementById('mWasteRow').value = r.row;
+      document.getElementById('mWasteDate').value = r.date;
+      document.getElementById('mWasteKat').value = r.kategori;
+      document.getElementById('mWasteUom').value = r.uom;
+      document.getElementById('mWasteQty').value = r.qty;
+      document.getElementById('mWasteRemark').value = r.remark;
+      document.getElementById('mWasteEv').value = r.evidence || '';
+    } else {
+      document.getElementById('wasteModalTitle').textContent = 'Tambah Catatan Waste';
+      sel.innerHTML = buildItemOptions('');
+      document.getElementById('mWasteRow').value = '';
+      document.getElementById('mWasteDate').value = state.day;
+      document.getElementById('mWasteUom').value = '';
+      document.getElementById('mWasteQty').value = '';
+      document.getElementById('mWasteEv').value = '';
+    }
+    document.getElementById('wasteModal').classList.remove('hidden');
+  }
+  function submitWasteModal() {
+    const item = document.getElementById('mWasteItem').value;
+    const qty = document.getElementById('mWasteQty').value;
+    const err = document.getElementById('wasteModalErr');
+    if (!item || !qty) { err.textContent = 'Pilih Item dan isi Quantity.'; err.classList.remove('hidden'); return; }
+    state.isSaving = true; showLoader(true);
     google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('Waste tersimpan!'); resetWasteForm(); loadWaste();
-    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).saveWaste(state.fileId, payload);
+      state.isSaving = false; showLoader(false); closeModal('wasteModal'); toast('Waste tersimpan!'); loadWaste();
+    }).withFailureHandler(e => { state.isSaving = false; showLoader(false); toast(e.message, true); })
+      .saveWaste(state.fileId, {
+        row: document.getElementById('mWasteRow').value,
+        date: parseInt(document.getElementById('mWasteDate').value, 10) || state.day,
+        kategori: document.getElementById('mWasteKat').value,
+        item, uom: document.getElementById('mWasteUom').value, qty,
+        evidence: document.getElementById('mWasteEv').value.trim(),
+        remark: document.getElementById('mWasteRemark').value
+      });
   }
 
-  function delLog(type, row) {
-    if (!confirm('Hapus baris ini dari Spreadsheet?')) return;
+  /* ---- PROSES MODAL & TABLE (FORMAT MAX 3 DESIMAL) ---- */
+  function loadProses() {
+    showLoader(true);
+    google.script.run.withSuccessHandler(rows => { showLoader(false); state.prosRows = rows; renderProses(); })
+      .withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getProsesAll(state.fileId);
+  }
+  function renderProses() {
+    const kat = document.getElementById('ftProsKat').value.toLowerCase();
+    const it = document.getElementById('ftProsItem').value.toLowerCase();
+    const fr = parseInt(document.getElementById('ftProsFrom').value, 10) || 1;
+    const to = parseInt(document.getElementById('ftProsTo').value, 10) || 31;
+    const kw = document.getElementById('ftProsKey').value.toLowerCase();
+
+    const list = state.prosRows.filter(r => {
+      const d = parseInt(r.date, 10) || 0;
+      if (d < fr || d > to) return false;
+      if (kat && !String(r.kategori).toLowerCase().includes(kat)) return false;
+      if (it && !String(r.item).toLowerCase().includes(it)) return false;
+      if (kw && !(`${r.kategori} ${r.item} ${r.indicator}`).toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('prosBody').innerHTML = list.length ? list.map(r => `
+      <tr class="hover:bg-gray-50/70">
+        <td class="px-4 py-2.5 text-center font-bold">${r.date}</td>
+        <td class="px-4 py-2.5 font-semibold">${r.kategori}</td>
+        <td class="px-4 py-2.5">${r.item}</td>
+        <td class="px-4 py-2.5 text-right">${fmtNum(r.processQty)} <span class="text-xs text-gray-500">${r.uom}</span></td>
+        <td class="px-4 py-2.5 text-right font-semibold text-emerald-800">${fmtNum(r.hasilQty)} <span class="text-xs text-gray-500">${r.uomHasil}</span></td>
+        <td class="px-4 py-2.5 text-center">${indBadge(r.indicator, r.note)}</td>
+        <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
+          <button onclick="openProsModal(${r.row})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button>
+          <button onclick="askDelete('proses', ${r.row}, 'Tgl ${r.date} • ${r.item} (${fmtNum(r.processQty)} -> ${fmtNum(r.hasilQty)})')" class="text-red-600 text-xs font-bold hover:underline">Hapus</button>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="7" class="text-center py-8 text-gray-400">Tidak ada data sesuai filter.</td></tr>';
+  }
+  function openProsModal(editRow) {
+    if (editRow) {
+      const r = state.prosRows.find(x => x.row === editRow);
+      document.getElementById('mProsRow').value = r.row;
+      document.getElementById('mProsDate').value = r.date;
+      document.getElementById('mProsKat').value = r.kategori;
+      document.getElementById('mProsItem').value = r.item;
+      document.getElementById('mProsUom').value = r.uom;
+      document.getElementById('mProsQty').value = r.processQty;
+      document.getElementById('mProsUomH').value = r.uomHasil;
+      document.getElementById('mProsQtyH').value = r.hasilQty;
+    } else {
+      ['mProsRow','mProsKat','mProsItem','mProsUom','mProsQty','mProsUomH','mProsQtyH'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('mProsDate').value = state.day;
+    }
+    document.getElementById('prosModal').classList.remove('hidden');
+  }
+  function submitProsModal() {
+    state.isSaving = true; showLoader(true);
+    google.script.run.withSuccessHandler(() => {
+      state.isSaving = false; showLoader(false); closeModal('prosModal'); toast('Proses tersimpan!'); loadProses();
+    }).withFailureHandler(e => { state.isSaving = false; showLoader(false); toast(e.message, true); })
+      .saveProses(state.fileId, {
+        row: document.getElementById('mProsRow').value,
+        date: parseInt(document.getElementById('mProsDate').value, 10) || state.day,
+        kategori: document.getElementById('mProsKat').value,
+        item: document.getElementById('mProsItem').value,
+        uom: document.getElementById('mProsUom').value,
+        processQty: document.getElementById('mProsQty').value,
+        uomHasil: document.getElementById('mProsUomH').value,
+        hasilQty: document.getElementById('mProsQtyH').value
+      });
+  }
+
+  function resetFilters(type) {
+    if (type === 'tito') { ['ftTitoKat','ftTitoItem','ftTitoStore','ftTitoFrom','ftTitoTo','ftTitoKey'].forEach(i => document.getElementById(i).value = ''); renderTito(); }
+    if (type === 'waste') { ['ftWasteKat','ftWasteItem','ftWasteRem','ftWasteFrom','ftWasteTo','ftWasteKey'].forEach(i => document.getElementById(i).value = ''); renderWaste(); }
+    if (type === 'proses') { ['ftProsKat','ftProsItem','ftProsFrom','ftProsTo','ftProsKey'].forEach(i => document.getElementById(i).value = ''); renderProses(); }
+  }
+
+  /* ---- DELETE CONFIRMATION ---- */
+  function askDelete(type, row, info) {
+    state.pendingDel = { type, row };
+    document.getElementById('delModalInfo').textContent = info;
+    document.getElementById('delModal').classList.remove('hidden');
+  }
+  function executeDelete() {
+    if (!state.pendingDel) return;
+    const { type, row } = state.pendingDel;
     showLoader(true);
     google.script.run.withSuccessHandler(() => {
-      showLoader(false); toast('Baris dihapus.');
+      showLoader(false); closeModal('delModal'); toast('Data berhasil dihapus.');
       if (type === 'tito') loadTito();
-      if (type === 'proses') loadProses();
       if (type === 'waste') loadWaste();
+      if (type === 'proses') loadProses();
     }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).deleteLogRow(state.fileId, type, row);
+  }
+
+  /* ---- DAILY SO MATRIX ---- */
+  function loadDailyMatrix() {
+    showLoader(true);
+    google.script.run.withSuccessHandler(res => {
+      showLoader(false); state.dailyMatrix = res;
+      const chips = ['SEMUA', ...res.categories];
+      document.getElementById('dailyCatChips').innerHTML = chips.map(c =>
+        `<button onclick="state.dailyCat='${c}';renderDailyMatrix()" class="px-3 py-1 rounded-full text-xs font-bold ${state.dailyCat===c?'bg-emerald-700 text-white':'bg-gray-100 text-gray-600'}">${c}</button>`
+      ).join('');
+      renderDailyMatrix();
+    }).withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getDailySOMatrix(state.fileId);
+  }
+  function renderDailyMatrix() {
+    if (!state.dailyMatrix) return;
+    const fr = parseInt(document.getElementById('dailyFrom').value, 10) || 1;
+    const to = parseInt(document.getElementById('dailyTo').value, 10) || 31;
+    const q = document.getElementById('dailySearch').value.toLowerCase();
+    const days = state.dailyMatrix.days.filter(d => d >= fr && d <= to);
+    const items = state.dailyMatrix.items.filter(it => (state.dailyCat === 'SEMUA' || it.category === state.dailyCat) && (it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q)));
+
+    let head = `<thead>
+      <tr>
+        <th rowspan="2" class="sticky-c1 bg-slate-800 text-white px-2 py-2">SKU</th>
+        <th rowspan="2" class="sticky-c2 bg-slate-800 text-white px-2 py-2 text-left">Nama Item</th>
+        <th rowspan="2" class="sticky-c3 bg-slate-700 text-white px-2 py-2">Stok Awal<br><span class="font-normal text-[10px]">Utuh | Potong</span></th>
+        ${days.map((d, i) => `<th colspan="2" class="px-2 py-1.5 text-center ${i%2===0?'bg-emerald-800':'bg-emerald-700'} text-white day-sep">Tgl ${d}</th>`).join('')}
+      </tr>
+      <tr>
+        ${days.map((d, i) => `<th class="px-1 py-1 text-[10px] ${i%2===0?'bg-emerald-50':'bg-gray-100'}">Utuh</th><th class="px-1 py-1 text-[10px] day-sep ${i%2===0?'bg-emerald-50':'bg-gray-100'}">Potong</th>`).join('')}
+      </tr>
+    </thead>`;
+
+    let body = '<tbody>' + items.map(it => `
+      <tr>
+        <td class="sticky-c1 px-2 py-1.5 font-mono text-[11px] text-gray-500">${it.sku}</td>
+        <td class="sticky-c2 px-2 py-1.5 font-semibold truncate" title="${it.name}">${it.name}</td>
+        <td class="sticky-c3 px-2 py-1.5 text-center text-[11px] font-semibold">${fmtNum(it.awalUtuh)} | ${fmtNum(it.awalPotong)}</td>
+        ${days.map((d, i) => {
+          const dv = it.days[d] || { u: '', p: '', note: '' };
+          const alt = i % 2 === 1 ? 'day-group-alt' : '';
+          return `<td class="px-1 py-1 text-center ${alt}">
+              <input type="number" step="0.01" value="${dv.u}" onchange="saveDCell(${it.row},${d},'u',this.value)" class="w-16 text-right border rounded px-1 py-0.5 text-xs focus:ring-1 focus:ring-emerald-500">
+            </td>
+            <td class="px-1 py-1 text-center day-sep ${alt}">
+              ${it.potongDisabled ? '<span class="text-gray-300">-</span>' : `<input type="number" step="0.01" value="${dv.p}" onchange="saveDCell(${it.row},${d},'p',this.value)" class="w-16 text-right border rounded px-1 py-0.5 text-xs focus:ring-1 focus:ring-emerald-500">`}
+              ${noteBadge(dv.note)}
+            </td>`;
+        }).join('')}
+      </tr>`).join('') + '</tbody>';
+    document.getElementById('dailyMatrixTable').innerHTML = head + body;
+  }
+  function saveDCell(row, day, type, val) {
+    google.script.run.withSuccessHandler(() => toast(`Daily SO Tgl ${day} tersimpan`))
+      .withFailureHandler(e => toast(e.message, true)).saveDailySOCell(state.fileId, row, day, type, val);
+  }
+
+  /* ---- KITCHEN SO MATRIX ---- */
+  function loadKitchenMatrix() {
+    showLoader(true);
+    google.script.run.withSuccessHandler(res => { showLoader(false); state.kitMatrix = res; renderKitchenMatrix(); })
+      .withFailureHandler(e => { showLoader(false); toast(e.message, true); }).getKitchenSOMatrix(state.fileId);
+  }
+  function renderKitchenMatrix() {
+    if (!state.kitMatrix) return;
+    const fr = parseInt(document.getElementById('kitFrom').value, 10) || 1;
+    const to = parseInt(document.getElementById('kitTo').value, 10) || 31;
+    const q = document.getElementById('kitSearch').value.toLowerCase();
+    const days = state.kitMatrix.days.filter(d => d >= fr && d <= to);
+    const items = state.kitMatrix.items.filter(it => it.name.toLowerCase().includes(q) || it.sku.toLowerCase().includes(q));
+
+    let head = `<thead><tr>
+      <th class="sticky-c1 bg-slate-800 text-white px-2 py-2">SKU</th>
+      <th class="sticky-c2 bg-slate-800 text-white px-2 py-2 text-left">Kitchen Supplies</th>
+      <th class="sticky-c3 bg-slate-700 text-white px-2 py-2">Beg | In</th>
+      ${days.map((d, i) => `<th class="px-2 py-2 text-center day-sep ${i%2===0?'bg-amber-700':'bg-amber-600'} text-white">Tgl ${d}</th>`).join('')}
+    </tr></thead>`;
+    let body = '<tbody>' + items.map(it => `<tr>
+      <td class="sticky-c1 px-2 py-1.5 font-mono text-[11px] text-gray-500">${it.sku}</td>
+      <td class="sticky-c2 px-2 py-1.5 font-semibold truncate" title="${it.name}">${it.name} <span class="text-[10px] text-gray-400">(${it.uom})</span></td>
+      <td class="sticky-c3 px-2 py-1.5 text-center text-[11px] font-semibold">${fmtNum(it.begStock)} | ${fmtNum(it.totalIn)}</td>
+      ${days.map((d, i) => {
+        const dv = it.days[d] || { val: '', note: '' };
+        return `<td class="px-1.5 py-1 text-center day-sep ${i%2===1?'day-group-alt':''}">
+          <input type="number" step="0.01" value="${dv.val}" onchange="saveKCell(${it.row},${d},this.value)" class="w-16 text-right border rounded px-1 py-0.5 text-xs focus:ring-1 focus:ring-amber-500">${noteBadge(dv.note)}
+        </td>`;
+      }).join('')}
+    </tr>`).join('') + '</tbody>';
+    document.getElementById('kitMatrixTable').innerHTML = head + body;
+  }
+  function saveKCell(row, day, val) {
+    google.script.run.withSuccessHandler(() => toast(`Kitchen SO Tgl ${day} tersimpan`))
+      .withFailureHandler(e => toast(e.message, true)).saveKitchenSOCell(state.fileId, row, day, val);
   }
 </script>
 </body>
