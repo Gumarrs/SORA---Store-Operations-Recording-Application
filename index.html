@@ -127,6 +127,87 @@ body{background:#fbfaf5}
     </div>
   </div>
 
+  <!-- MODAL: CONTOH WASTE (KOLOM K ASLI BESAR) -->
+  <div id="wasteExampleModal" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-[96vw] max-h-[93vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200">
+      <div class="px-5 py-3.5 border-b bg-red-900 text-white flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="font-extrabold text-sm sm:text-base tracking-wide">Contoh Evidence Waste — Kolom K</h3>
+          <p class="text-[11px] text-red-100">Tampilan asli sesuai Kolom K pada sheet Waste - Management. Klik foto untuk memperbesar.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openWasteExamples(true)" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold transition" title="Muat ulang dari Sheet">↻</button>
+          <a id="wasteExSheetLink" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-lg bg-white text-red-900 hover:bg-red-50 text-xs font-bold transition">Buka di Sheet ↗</a>
+          <button onclick="closeModal('wasteExampleModal')" class="w-8 h-8 rounded-full hover:bg-white/20 font-bold text-xl leading-none">&times;</button>
+        </div>
+      </div>
+      <div id="wasteExBody" class="p-4 sm:p-6 overflow-y-auto bg-gray-100 flex-1 space-y-4"></div>
+      <div class="px-5 py-3 border-t bg-white flex justify-end">
+        <button onclick="closeModal('wasteExampleModal')" class="px-5 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT DAILY SO / KITCHEN SO (PROFESIONAL & MODERN) -->
+  <div id="soEditModal" class="hidden fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100">
+      <div id="soModalHeader" class="px-5 py-4 border-b bg-gradient-to-r from-red-800 to-red-700 text-white flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span id="soModalMenuBadge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">DAILY SO</span>
+            <span id="soModalDateBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-red-800">Tgl -</span>
+          </div>
+          <h3 id="soModalItem" class="font-extrabold text-base leading-snug truncate">Nama Item</h3>
+          <p id="soModalMeta" class="text-[11px] text-white/85 mt-0.5">-</p>
+        </div>
+        <button onclick="safeCloseModal('soEditModal')" class="w-8 h-8 rounded-full hover:bg-white/20 font-bold text-xl leading-none shrink-0">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-gray-500">Sebelumnya</div>
+            <div id="soModalOld" class="text-lg font-extrabold text-gray-700 mt-0.5">-</div>
+          </div>
+          <div class="text-gray-400 font-extrabold text-lg">&rarr;</div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Nilai Baru</div>
+            <div id="soModalNewPreview" class="text-lg font-extrabold text-emerald-800 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="soModalInput" class="text-xs font-bold text-gray-700">Masukkan Angka Ending Stock</label>
+            <button type="button" onclick="$('soModalInput').value='';updateSOPreview();$('soModalInput').focus()" class="text-[11px] font-bold text-red-700 hover:underline">Kosongkan</button>
+          </div>
+          <input id="soModalInput" type="text" inputmode="decimal" oninput="updateSOPreview()" onkeydown="if(event.key==='Enter'){event.preventDefault();submitSOModal();}else if(event.key==='Escape'){safeCloseModal('soEditModal');}" placeholder="Contoh: 12.5" class="w-full border-2 border-gray-200 focus:border-red-700 rounded-xl px-4 py-3 text-lg font-extrabold text-right text-gray-900 outline-none transition">
+          <p class="text-[11px] text-gray-400 mt-1">Gunakan titik (.) untuk desimal. Biarkan kosong jika ingin menghapus angka sel.</p>
+        </div>
+
+        <div id="soModalNoteBanner" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold text-red-700 uppercase">Catatan Cost Control</div>
+            <p id="soModalNoteText" class="text-xs text-gray-700 line-clamp-2 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="openSONoteFromModal()" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[11px] font-bold">Lihat/Balas</button>
+        </div>
+
+        <div id="soModalErr" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
+        <div id="soModalSuccess" class="hidden text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[11px]">✓</span>
+          <span id="soModalSuccessText">Data berhasil disimpan ke Google Sheet!</span>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t bg-gray-50 flex items-center justify-end gap-2">
+        <button type="button" onclick="safeCloseModal('soEditModal')" class="px-4 py-2 rounded-xl border bg-white text-sm font-semibold text-gray-600 hover:bg-gray-100">Batal</button>
+        <button id="btnSaveSO" type="button" onclick="submitSOModal()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition inline-flex items-center gap-2">
+          <span id="btnSaveSOSpin" class="hidden w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+          <span id="btnSaveSOText">Simpan Perubahan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: DELETE CONFIRMATION -->
   <div id="delModal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
@@ -365,8 +446,13 @@ body{background:#fbfaf5}
             <select id="daySelect" onchange="onDayChange()" class="text-sm font-extrabold text-emerald-800 bg-transparent focus:outline-none"></select>
             <button onclick="stepDay(1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 font-bold text-emerald-800">&rsaquo;</button>
           </div>
-          <span id="syncBadge" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>Menyinkronkan...</span>
-          <button id="btnRefreshAll" onclick="refreshAll(this)" class="bg-white border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-60 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition">↻ Refresh Semua</button>
+          <span id="syncBadge" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>Sinkron...</span>
+          <button id="btnAutoSync" onclick="toggleAutoSync()" class="bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-sm transition inline-flex items-center gap-1.5" title="Sinkronisasi otomatis sheet aktif setiap 20 detik">
+            <span id="autoSyncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="autoSyncLabel">Live</span>
+          </button>
+          <span id="lastSyncLabel" class="hidden sm:inline text-[11px] font-semibold text-gray-500"></span>
+          <button id="btnRefreshAll" onclick="refreshCurrentSheet(this)" class="bg-white border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-60 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition">↻ Refresh Dashboard</button>
           <button onclick="logout()" class="md:hidden bg-white border rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
         </div>
       </header>
@@ -460,7 +546,7 @@ body{background:#fbfaf5}
               <input id="ftTitoTo" type="number" min="1" max="31" oninput="renderTito()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
               <input id="ftTitoKey" oninput="renderTito()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
               <select id="ftTitoInd" onchange="renderTito()" class="border rounded-xl px-2.5 py-1.5 text-xs font-semibold"><option value="">Semua Indicator</option></select>
-              <select id="ftTitoSort" onchange="sortLog('tito', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="new">Urut: Terbaru</option><option value="old">Terlama</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
+              <select id="ftTitoSort" onchange="sortLog('tito', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="old" selected>Urut: Terlama</option><option value="new">Terbaru</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-300 overflow-hidden shadow-sm">
@@ -481,7 +567,7 @@ body{background:#fbfaf5}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold text-gray-800">Semua Data Waste Management</h3>
               <div class="flex flex-wrap gap-2">
-                <button onclick="openInfoModal('Contoh Waste', O.contoh.join('\n') || 'Kolom K kosong')" class="border-2 border-red-800 text-red-800 hover:bg-red-50 rounded-xl px-3 py-2 text-xs font-bold">Lihat Contoh Waste</button>
+                <button onclick="openWasteExamples(false)" class="border-2 border-red-800 text-red-800 hover:bg-red-50 rounded-xl px-3 py-2 text-xs font-bold">Lihat Contoh Waste</button>
                 <button onclick="resetFilters('waste')" class="border px-3 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Reset Filter</button>
                 <button onclick="openWasteModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow">+ Tambah Waste</button>
               </div>
@@ -494,7 +580,7 @@ body{background:#fbfaf5}
               <input id="ftWasteTo" type="number" min="1" max="31" oninput="renderWaste()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
               <input id="ftWasteKey" oninput="renderWaste()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
               <select id="ftWasteInd" onchange="renderWaste()" class="border rounded-xl px-2.5 py-1.5 text-xs font-semibold"><option value="">Semua Indicator</option></select>
-              <select id="ftWasteSort" onchange="sortLog('waste', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="new">Urut: Terbaru</option><option value="old">Terlama</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
+              <select id="ftWasteSort" onchange="sortLog('waste', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="old" selected>Urut: Terlama</option><option value="new">Terbaru</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-300 overflow-hidden shadow-sm">
@@ -526,7 +612,7 @@ body{background:#fbfaf5}
               <input id="ftProsTo" type="number" min="1" max="31" oninput="renderProses()" placeholder="S/d Tgl" class="border rounded-xl px-2.5 py-1.5 text-xs">
               <input id="ftProsKey" oninput="renderProses()" placeholder="Cari kata kunci..." class="border rounded-xl px-2.5 py-1.5 text-xs">
               <select id="ftProsInd" onchange="renderProses()" class="border rounded-xl px-2.5 py-1.5 text-xs font-semibold"><option value="">Semua Indicator</option></select>
-              <select id="ftProsSort" onchange="sortLog('proses', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="new">Urut: Terbaru</option><option value="old">Terlama</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
+              <select id="ftProsSort" onchange="sortLog('proses', this.value)" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="old" selected>Urut: Terlama</option><option value="new">Terbaru</option><option value="item">Item A-Z</option><option value="kategori">Kategori A-Z</option></select>
             </div>
           </div>
           <div class="bg-white rounded-2xl border border-gray-300 overflow-hidden shadow-sm">
@@ -636,6 +722,7 @@ body{background:#fbfaf5}
 <script>
   const SESSION_KEY = 'ja_session';
   const SNAP_PREFIX = 'ja_snap_v2_';
+  const AUTOSYNC_KEY = 'ja_autosync_on';
   const state = {
     email: '', fileId: '', storeName: '', yearName: '', monthName: '',
     day: new Date().getDate(), activeTab: 'dashboard', isSaving: false,
@@ -644,11 +731,14 @@ body{background:#fbfaf5}
     kitMatrix: null,
     titoRows: [], prosRows: [], wasteRows: [],
     activeNoteCtx: null, highlightTarget: null,
-    hasData: false
+    hasData: false, activeSO: null, wasteExCache: null,
+    autoSyncOn: localStorage.getItem(AUTOSYNC_KEY) !== '0'
   };
   let P = {}, O = { store: [], remark: [], prosKat: [], contoh: [] }, dashNotes = [], imgToken = 0;
   const dirty = { dashboard: true, tito: true, waste: true, proses: true, daily: true, kitchen: true };
-  let bootPromise = null;
+  let bootPromise = null, autoSyncTimer = null, isSyncingNow = false;
+  const TAB_LABELS = { dashboard: 'Dashboard', tito: 'In Tito', waste: 'Waste', proses: 'Proses', daily: 'Daily SO', kitchen: 'Kitchen SO' };
+  const lastHash = { dashboard: '', tito: '', waste: '', proses: '', daily: '', kitchen: '' };
 
   const $ = id => document.getElementById(id);
   const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
@@ -685,6 +775,9 @@ body{background:#fbfaf5}
       state.activeNoteCtx = null;
       $('noteReplyErr').classList.add('hidden');
       $('noteReplyInput').value = '';
+    }
+    if (id === 'soEditModal') {
+      state.activeSO = null;
     }
   }
   function safeCloseModal(id) { if (!state.isSaving) closeModal(id); }
@@ -1045,13 +1138,56 @@ body{background:#fbfaf5}
       });
     } catch (e) {}
   }
+  function setLastSyncNow() {
+    const el = $('lastSyncLabel');
+    if (!el) return;
+    const d = new Date();
+    el.textContent = 'Sync ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function updateAutoSyncUI() {
+    const btn = $('btnAutoSync'), dot = $('autoSyncDot'), lbl = $('autoSyncLabel');
+    if (!btn || !dot || !lbl) return;
+    if (state.autoSyncOn) {
+      btn.className = 'bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-sm transition inline-flex items-center gap-1.5';
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      lbl.textContent = 'Live';
+    } else {
+      btn.className = 'bg-gray-50 border border-gray-300 text-gray-500 hover:bg-gray-100 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-sm transition inline-flex items-center gap-1.5';
+      dot.className = 'w-2 h-2 rounded-full bg-gray-400';
+      lbl.textContent = 'Live Off';
+    }
+  }
+  function updateRefreshBtnLabel() {
+    const btn = $('btnRefreshAll');
+    if (!btn || btn.disabled) return;
+    btn.textContent = '↻ Refresh ' + (TAB_LABELS[state.activeTab] || 'Data');
+  }
+  function anyModalOpen() {
+    return ['noteModal', 'imgModal', 'wasteExampleModal', 'soEditModal', 'delModal', 'titoModal', 'wasteModal', 'prosModal'].some(id => {
+      const el = $(id);
+      return el && !el.classList.contains('hidden');
+    });
+  }
+  function toggleAutoSync() {
+    state.autoSyncOn = !state.autoSyncOn;
+    try { localStorage.setItem(AUTOSYNC_KEY, state.autoSyncOn ? '1' : '0'); } catch (e) {}
+    updateAutoSyncUI();
+    toast(state.autoSyncOn ? 'Sinkronisasi realtime aktif (20 dtk).' : 'Sinkronisasi realtime dimatikan.');
+  }
+  function startAutoSyncLoop() {
+    clearInterval(autoSyncTimer);
+    autoSyncTimer = setInterval(() => {
+      if (!state.autoSyncOn || !state.fileId || document.hidden || state.isSaving || isSyncingNow || anyModalOpen()) return;
+      refreshCurrentSheet(null, true);
+    }, 20000);
+  }
   function applyBootstrap(data) {
     if (!data) return;
-    state.titoRows = data.tito || [];
-    state.wasteRows = data.waste || [];
-    state.prosRows = data.proses || [];
-    state.dailyMatrix = data.daily || null;
-    state.kitMatrix = data.kitchen || null;
+    if (data.tito) state.titoRows = data.tito;
+    if (data.waste) state.wasteRows = data.waste;
+    if (data.proses) state.prosRows = data.proses;
+    if (data.daily) state.dailyMatrix = data.daily;
+    if (data.kitchen) state.kitMatrix = data.kitchen;
     if (data.options) O = data.options;
     if (data.masterItems) state.masterItems = data.masterItems;
     state.hasData = true;
@@ -1067,23 +1203,40 @@ body{background:#fbfaf5}
     dirty[t] = false;
     if (forceHighlight && state.highlightTarget && state.highlightTarget.menu === t) applyHighlight(state.highlightTarget);
   }
+  /* Progressive 2-phase load: Phase 1 super cepat agar tidak stuck "Memproses data..." */
   function fetchBootstrap(forceRefresh, silent) {
     const id = state.fileId;
     if (!id) return Promise.resolve();
+    if (isSyncingNow) return bootPromise || Promise.resolve();
+    isSyncingNow = true;
     if (!silent && !state.hasData) showLoader(true);
     setSyncing(true);
-    bootPromise = run('getBootstrapData', id, !!forceRefresh)
-      .then(data => {
+
+    bootPromise = run('getLogsBootstrap', id, !!forceRefresh)
+      .then(p1 => {
         if (id !== state.fileId) return;
-        applyBootstrap(data);
-        saveSnap();
+        applyBootstrap(p1);
         renderActiveTab(true);
+        showLoader(false); // Langsung buka layar tanpa menunggu matriks SO besar!
+        setLastSyncNow();
+        return run('getMatricesBootstrap', id, !!forceRefresh);
+      })
+      .then(p2 => {
+        if (!p2 || id !== state.fileId) return;
+        if (p2.daily) state.dailyMatrix = p2.daily;
+        if (p2.kitchen) state.kitMatrix = p2.kitchen;
+        if (p2.masterItems) state.masterItems = p2.masterItems;
+        markDirty(['dashboard', 'daily', 'kitchen']);
+        saveSnap();
+        if (['dashboard', 'daily', 'kitchen'].includes(state.activeTab)) renderActiveTab(true);
+        setLastSyncNow();
       })
       .catch(e => {
-        if (id === state.fileId) toast(e.message || 'Gagal memuat data', true);
+        if (id === state.fileId && !silent) toast(e.message || 'Gagal memuat data', true);
       })
       .finally(() => {
         if (id === state.fileId) {
+          isSyncingNow = false;
           setSyncing(false);
           showLoader(false);
           bootPromise = null;
@@ -1106,6 +1259,7 @@ body{background:#fbfaf5}
     clearOldSnaps(state.fileId);
     P = {}; state.dailyMatrix = state.kitMatrix = null;
     state.titoRows = []; state.wasteRows = []; state.prosRows = [];
+    state.wasteExCache = null;
     state.hasData = false;
     markDirty();
 
@@ -1114,8 +1268,10 @@ body{background:#fbfaf5}
     $('avatarInit').textContent = state.storeName.slice(0, 2).toUpperCase();
     $('loginScreen').classList.add('hidden');
     $('appShell').classList.remove('hidden');
+    updateAutoSyncUI();
+    startAutoSyncLoop();
 
-    // Instant paint dari cache lokal jika tersedia, lalu sinkron di background (1x RPC!)
+    // Instant paint dari cache lokal jika tersedia, lalu sinkron bertahap di background
     const snap = loadSnap(state.fileId);
     if (snap) {
       applyBootstrap(snap);
@@ -1128,12 +1284,14 @@ body{background:#fbfaf5}
   }
 
   function logout() {
+    clearInterval(autoSyncTimer);
     clearLocalSession();
     clearOldSnaps('');
     run('clearSession').catch(() => {});
     P = {};
     state.fileId = ''; state.dailyMatrix = null; state.kitMatrix = null;
     state.titoRows = []; state.prosRows = []; state.wasteRows = [];
+    state.wasteExCache = null;
     state.hasData = false;
     markDirty();
     $('appShell').classList.add('hidden');
@@ -1155,7 +1313,7 @@ body{background:#fbfaf5}
     }
   }
 
-  /* ---- DATA FETCH CACHE & REFRESH SEMUA ---- */
+  /* ---- DATA FETCH CACHE & REFRESH SHEET AKTIF ---- */
   function get(k, force) {
     if (force || !P[k]) {
       const id = state.fileId, [fn, key] = SRC[k];
@@ -1173,19 +1331,57 @@ body{background:#fbfaf5}
     }
   }
 
-  async function refreshAll(btn) {
+  function refreshCurrentSheet(btn, silent) {
+    const id = state.fileId;
+    const tab = state.activeTab;
+    if (!id || isSyncingNow) return Promise.resolve();
     const targetBtn = btn || $('btnRefreshAll');
-    if (targetBtn) { targetBtn.disabled = true; targetBtn.textContent = 'Memuat...'; }
-    showLoader(true);
-    try {
-      await fetchBootstrap(true, false);
-      toast('Semua data berhasil diperbarui!');
-    } catch (e) {
-      toast(e.message || 'Gagal refresh data', true);
-    } finally {
-      if (targetBtn) { targetBtn.disabled = false; targetBtn.textContent = '↻ Refresh Semua'; }
-      showLoader(false);
-    }
+    isSyncingNow = true;
+    if (!silent && targetBtn) { targetBtn.disabled = true; targetBtn.textContent = 'Memuat...'; }
+    setSyncing(true);
+
+    return run('refreshSheet', id, tab)
+      .then(res => {
+        if (id !== state.fileId || !res) return;
+        const hash = JSON.stringify(res.data || '');
+        const changed = hash !== lastHash[tab];
+        lastHash[tab] = hash;
+        if (changed || !silent) {
+          if (res.sheetType === 'dashboard' && res.data) {
+            applyBootstrap(res.data);
+          } else if (res.sheetType === 'tito') {
+            state.titoRows = res.data || [];
+            markDirty(['dashboard', 'tito']);
+          } else if (res.sheetType === 'waste') {
+            state.wasteRows = res.data || [];
+            markDirty(['dashboard', 'waste']);
+          } else if (res.sheetType === 'proses') {
+            state.prosRows = res.data || [];
+            markDirty(['dashboard', 'proses']);
+          } else if (res.sheetType === 'daily') {
+            state.dailyMatrix = res.data;
+            markDirty(['dashboard', 'daily']);
+          } else if (res.sheetType === 'kitchen') {
+            state.kitMatrix = res.data;
+            markDirty(['dashboard', 'kitchen']);
+          }
+          saveSnap();
+          if (state.activeTab === tab) renderActiveTab(false);
+          if (silent && changed) toast('Data ' + (TAB_LABELS[tab] || tab) + ' diperbarui otomatis.');
+        }
+        setLastSyncNow();
+        if (!silent) toast((TAB_LABELS[tab] || tab) + ' berhasil di-refresh!');
+      })
+      .catch(e => {
+        if (!silent && id === state.fileId) toast(e.message || 'Gagal refresh sheet', true);
+      })
+      .finally(() => {
+        if (id === state.fileId) {
+          isSyncingNow = false;
+          setSyncing(false);
+          if (targetBtn) { targetBtn.disabled = false; updateRefreshBtnLabel(); }
+        }
+      });
   }
 
   function stepDay(delta) {
@@ -1210,11 +1406,12 @@ body{background:#fbfaf5}
       tito: ['In / TITO Management', 'Semua transaksi barang masuk & transfer antar store.'],
       waste: ['Waste Management', 'Semua catatan barang rusak, sortiran, retur & compliment.'],
       proses: ['Proses Management', 'Semua pengolahan bahan baku (angka maks. 3 desimal).'],
-      daily: ['Daily Stock Opname', 'Klik kotak angka untuk mengubah data. Geser kanan untuk semua tanggal.'],
-      kitchen: ['Kitchen Supplies — SO', 'Klik kotak angka untuk mengubah data. Geser kanan untuk semua tanggal.']
+      daily: ['Daily Stock Opname', 'Klik kotak angka untuk mengubah data via modal.'],
+      kitchen: ['Kitchen Supplies — SO', 'Klik kotak angka untuk mengubah data via modal.']
     };
     $('pageTitle').textContent = titles[tab][0];
     $('pageSub').textContent = titles[tab][1];
+    updateRefreshBtnLabel();
     show(tab);
   }
 
@@ -1793,16 +1990,108 @@ body{background:#fbfaf5}
   function resetFilters(type, skipRender) {
     if (type === 'tito') {
       ['ftTitoKat', 'ftTitoItem', 'ftTitoStore', 'ftTitoFrom', 'ftTitoTo', 'ftTitoKey', 'ftTitoInd'].forEach(i => $(i).value = '');
-      if (!skipRender) renderTito();
+      $('ftTitoSort').value = 'old';
+      if (!skipRender) sortLog('tito', 'old');
     }
     if (type === 'waste') {
       ['ftWasteKat', 'ftWasteItem', 'ftWasteRem', 'ftWasteFrom', 'ftWasteTo', 'ftWasteKey', 'ftWasteInd'].forEach(i => $(i).value = '');
-      if (!skipRender) renderWaste();
+      $('ftWasteSort').value = 'old';
+      if (!skipRender) sortLog('waste', 'old');
     }
     if (type === 'proses') {
       ['ftProsKat', 'ftProsItem', 'ftProsFrom', 'ftProsTo', 'ftProsKey', 'ftProsInd'].forEach(i => $(i).value = '');
-      if (!skipRender) renderProses();
+      $('ftProsSort').value = 'old';
+      if (!skipRender) sortLog('proses', 'old');
     }
+  }
+
+  /* ---- CONTOH WASTE (KOLOM K ASLI - MODAL BESAR) ---- */
+  function zoomExampleImg(src) {
+    const t = ++imgToken;
+    const im = $('imgPreviewEl'), er = $('imgErrorMsg'), w = $('imgWait');
+    im.onload = im.onerror = null;
+    im.removeAttribute('src');
+    im.style.display = 'none';
+    im.classList.add('hidden');
+    er.classList.add('hidden');
+    w.classList.remove('hidden');
+    $('imgFallbackLink').href = src;
+    $('imgModal').classList.remove('hidden');
+    im.onload = () => {
+      if (t !== imgToken) return;
+      w.classList.add('hidden');
+      im.style.display = 'block';
+      im.classList.remove('hidden');
+    };
+    im.onerror = () => {
+      if (t !== imgToken) return;
+      w.classList.add('hidden');
+      er.classList.remove('hidden');
+    };
+    im.src = src;
+  }
+
+  function renderWasteExamples(res) {
+    const body = $('wasteExBody');
+    const link = $('wasteExSheetLink');
+    if (res && res.sheetUrl) {
+      link.href = res.sheetUrl;
+      link.classList.remove('hidden');
+    } else {
+      link.classList.add('hidden');
+    }
+    const blocks = (res && res.blocks) || [];
+    if (!blocks.length) {
+      body.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3">
+        <p class="text-sm font-bold text-gray-700">Isi Kolom K pada sheet Waste - Management belum terbaca atau kosong.</p>
+        ${res && res.sheetUrl ? `<a href="${esc(res.sheetUrl)}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-red-800 text-white text-xs font-bold">Buka Kolom K di Google Sheet ↗</a>` : ''}
+      </div>`;
+      return;
+    }
+
+    let html = '<div class="max-w-3xl mx-auto bg-white border-2 border-gray-800 shadow-lg overflow-hidden">';
+    blocks.forEach(b => {
+      if (b.type === 'header') {
+        html += `<div class="bg-red-900 text-white font-extrabold text-sm sm:text-base tracking-wide text-center px-4 py-2.5 border-y-2 border-gray-800">${esc(b.text)}</div>`;
+      } else if (b.type === 'images') {
+        const gridCls = b.items.length > 1 ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 sm:p-4 bg-white' : 'p-3 sm:p-5 bg-white flex justify-center';
+        html += `<div class="${gridCls}">` + b.items.map(it =>
+          `<button type="button" data-src="${esc(it.src)}" onclick="zoomExampleImg(this.dataset.src)" class="group block w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 hover:border-red-700 transition">
+            <img src="${esc(it.src)}" alt="Contoh Waste" class="${b.items.length > 1 ? 'w-full max-h-[360px] object-contain mx-auto' : 'max-w-full max-h-[540px] object-contain mx-auto'} group-hover:scale-[1.01] transition">
+          </button>`
+        ).join('') + '</div>';
+      } else if (b.type === 'note') {
+        html += `<div class="border-t-2 border-gray-800 bg-white px-4 py-3 text-center text-xs sm:text-sm font-extrabold text-gray-900 whitespace-pre-line">${esc(b.text)}</div>`;
+      } else {
+        html += `<div class="px-4 py-2.5 border-t border-gray-300 text-xs sm:text-sm text-gray-800 whitespace-pre-line">${esc(b.text)}</div>`;
+      }
+    });
+    html += '</div>';
+    if (!res.hasImages) {
+      html += `<div class="max-w-3xl mx-auto text-center text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Gambar floating dari Google Sheet tidak dapat diekstrak otomatis. Klik <b>"Buka di Sheet ↗"</b> di kanan atas untuk melihat foto asli Kolom K.</div>`;
+    }
+    body.innerHTML = html;
+  }
+
+  function openWasteExamples(force) {
+    $('wasteExampleModal').classList.remove('hidden');
+    if (!force && state.wasteExCache && state.wasteExCache.fileId === state.fileId) {
+      renderWasteExamples(state.wasteExCache.res);
+      return;
+    }
+    $('wasteExBody').innerHTML = `<div class="py-16 flex flex-col items-center justify-center gap-3 text-center">
+      <div class="w-9 h-9 border-4 border-red-800 border-t-transparent rounded-full animate-spin"></div>
+      <p class="text-sm font-bold text-gray-800">Mohon tunggu sebentar...</p>
+      <p class="text-xs text-gray-500">Memuat tampilan & foto asli Kolom K dari Waste - Management.</p>
+    </div>`;
+    const fid = state.fileId;
+    run('getWasteExamples', fid).then(res => {
+      if (fid !== state.fileId) return;
+      state.wasteExCache = { fileId: fid, res };
+      renderWasteExamples(res);
+    }).catch(e => {
+      $('wasteExBody').innerHTML = `<div class="bg-white rounded-2xl border border-red-200 p-6 text-center text-sm text-red-700 font-semibold">${esc(e.message || 'Gagal memuat Kolom K.')}</div>`;
+    });
   }
 
   /* ---- DELETE CONFIRMATION ---- */
@@ -1838,72 +2127,130 @@ body{background:#fbfaf5}
       `<button onclick="state.dailyCat='${esc(c)}';chips();renderDailyMatrix()" class="px-3 py-1 rounded-full text-xs font-bold ${state.dailyCat === c ? 'bg-red-800 text-white' : 'bg-gray-100 text-gray-700'}">${esc(c)}</button>`
     ).join('');
   }
-  function saveCellConfirm(v, oldVal, label, fn, args, onDone) {
-    const clean = String(v || '').trim();
-    const ok = clean === '' || /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(clean);
-    if (!ok) { toast('Format angka: titik untuk desimal', true); return onDone(false, oldVal); }
-    if (clean === oldVal) return onDone(false, oldVal);
-    if (!confirm(`Yakin simpan ${label}?\n${oldVal || '(kosong)'} menjadi ${clean || '(kosong)'}`)) { return onDone(false, oldVal); }
-    run(fn, state.fileId, ...args, clean).then(() => {
-      saveSnap();
-      toast('Tersimpan');
-      onDone(true, clean);
-    }).catch(e => { toast(e.message, true); onDone(false, oldVal); });
+  function updateSOPreview() {
+    const v = $('soModalInput').value.trim();
+    $('soModalNewPreview').textContent = v === '' ? '(kosong)' : v;
   }
-  function activateSOCell(td) {
-    if (!td || td.querySelector('input')) return;
-    const m = td.dataset.m, row = parseInt(td.dataset.r, 10), day = parseInt(td.dataset.d, 10), type = td.dataset.t || '';
-    const oldVal = td.dataset.v || '';
-    const noteHtml = td.querySelector('button') ? td.querySelector('button').outerHTML : '';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.inputMode = 'decimal';
-    input.value = oldVal;
-    input.className = 'w-20 text-right border-2 border-red-700 rounded px-1 py-0.5 text-xs bg-white outline-none';
-    td.innerHTML = '';
-    td.appendChild(input);
-    if (noteHtml) td.insertAdjacentHTML('beforeend', noteHtml);
-    input.focus();
-    input.select();
+  function openSOEditModal(menu, row, day, type, td) {
+    const M = menu === 'daily' ? state.dailyMatrix : state.kitMatrix;
+    if (!M) return;
+    const it = M.items.find(x => x.row === row);
+    if (!it) return;
+    const dv = it.days[day] || {};
+    const oldVal = menu === 'daily' ? (dv[type] !== undefined ? String(dv[type]) : '') : (dv.val !== undefined ? String(dv.val) : '');
+    const note = dv.note || '';
 
-    let finished = false;
-    const restore = val => {
-      td.dataset.v = val;
-      td.innerHTML = `<span class="so-val">${esc(val)}</span>${noteHtml}`;
-    };
-    const commit = cancel => {
-      if (finished) return;
-      finished = true;
-      if (cancel) { restore(oldVal); return; }
-      const next = input.value.trim();
-      if (next === oldVal) { restore(oldVal); return; }
-      const it = (m === 'd' ? state.dailyMatrix : state.kitMatrix).items.find(x => x.row === row);
-      const label = `${it ? it.name : 'Item'} tgl ${day}`;
-      const fn = m === 'd' ? 'saveDailySOCell' : 'saveKitchenSOCell';
-      const args = m === 'd' ? [row, day, type] : [row, day];
-      restore(next);
-      saveCellConfirm(next, oldVal, label, fn, args, (ok, finalVal) => {
-        restore(finalVal);
-        if (ok && it) {
-          if (!it.days[day]) it.days[day] = {};
-          if (m === 'd') it.days[day][type] = finalVal;
-          else it.days[day].val = finalVal;
-          saveSnap();
-        }
-      });
-    };
-    input.addEventListener('blur', () => commit(false));
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-      else if (e.key === 'Escape') { e.preventDefault(); commit(true); }
-    });
+    state.activeSO = { menu, row, day, type, oldVal, note, td, item: it };
+
+    const hdr = $('soModalHeader');
+    const badge = $('soModalMenuBadge');
+    const dBadge = $('soModalDateBadge');
+    if (menu === 'daily') {
+      hdr.className = 'px-5 py-4 border-b bg-gradient-to-r from-red-800 to-red-700 text-white flex items-start justify-between gap-2';
+      badge.textContent = 'DAILY SO • ' + (type === 'p' ? 'POTONG' : 'UTUH');
+      dBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-red-800';
+      $('soModalMeta').textContent = `${it.category || ''} • UOM: ${type === 'p' ? it.uomPotong : it.uomUtuh}`;
+    } else {
+      hdr.className = 'px-5 py-4 border-b bg-gradient-to-r from-orange-600 to-amber-500 text-white flex items-start justify-between gap-2';
+      badge.textContent = 'KITCHEN SO • ENDING';
+      dBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-orange-700';
+      $('soModalMeta').textContent = `SKU: ${it.sku} • UOM: ${it.uom}`;
+    }
+    dBadge.textContent = 'Tanggal ' + day;
+    $('soModalItem').textContent = it.name;
+    $('soModalOld').textContent = oldVal === '' ? '(kosong)' : oldVal;
+    $('soModalInput').value = oldVal;
+    updateSOPreview();
+
+    if (note) {
+      $('soModalNoteText').textContent = note;
+      $('soModalNoteBanner').classList.remove('hidden');
+    } else {
+      $('soModalNoteBanner').classList.add('hidden');
+    }
+    $('soModalErr').classList.add('hidden');
+    $('soModalSuccess').classList.add('hidden');
+    $('btnSaveSO').disabled = false;
+    $('btnSaveSOSpin').classList.add('hidden');
+    $('btnSaveSOText').textContent = 'Simpan Perubahan';
+    $('soEditModal').classList.remove('hidden');
+    setTimeout(() => { $('soModalInput').focus(); $('soModalInput').select(); }, 60);
   }
+  function openSONoteFromModal() {
+    const ctx = state.activeSO;
+    if (!ctx) return;
+    closeModal('soEditModal');
+    openMatrixNote(ctx.menu, ctx.row, ctx.day, '');
+  }
+  function submitSOModal() {
+    const ctx = state.activeSO;
+    if (!ctx || state.isSaving) return;
+    const clean = $('soModalInput').value.trim();
+    const ok = clean === '' || /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(clean);
+    const err = $('soModalErr');
+    if (!ok) {
+      err.textContent = 'Format angka tidak valid. Gunakan titik (.) untuk desimal, contoh: 12.5';
+      err.classList.remove('hidden');
+      return;
+    }
+    err.classList.add('hidden');
+    if (clean === ctx.oldVal) {
+      $('soModalSuccessText').textContent = 'Tidak ada perubahan angka.';
+      $('soModalSuccess').classList.remove('hidden');
+      setTimeout(() => closeModal('soEditModal'), 650);
+      return;
+    }
+
+    state.isSaving = true;
+    $('btnSaveSO').disabled = true;
+    $('btnSaveSOSpin').classList.remove('hidden');
+    $('btnSaveSOText').textContent = 'Menyimpan...';
+
+    const fn = ctx.menu === 'daily' ? 'saveDailySOCell' : 'saveKitchenSOCell';
+    const args = ctx.menu === 'daily' ? [ctx.row, ctx.day, ctx.type, clean] : [ctx.row, ctx.day, clean];
+
+    run(fn, state.fileId, ...args)
+      .then(() => {
+        if (!ctx.item.days[ctx.day]) ctx.item.days[ctx.day] = {};
+        if (ctx.menu === 'daily') ctx.item.days[ctx.day][ctx.type] = clean;
+        else ctx.item.days[ctx.day].val = clean;
+        saveSnap();
+        if (ctx.td) {
+          ctx.td.dataset.v = clean;
+          const sp = ctx.td.querySelector('.so-val');
+          if (sp) sp.textContent = clean;
+          ctx.td.classList.add('!bg-emerald-100');
+          setTimeout(() => ctx.td && ctx.td.classList.remove('!bg-emerald-100'), 2200);
+        }
+        $('soModalOld').textContent = clean === '' ? '(kosong)' : clean;
+        $('soModalSuccessText').textContent = `Data berhasil disimpan! (${ctx.oldVal || 'kosong'} → ${clean || 'kosong'})`;
+        $('soModalSuccess').classList.remove('hidden');
+        $('btnSaveSOSpin').classList.add('hidden');
+        $('btnSaveSOText').textContent = 'Tersimpan ✓';
+        toast(`✓ ${ctx.item.name} Tgl ${ctx.day} tersimpan (${clean || 'kosong'})`);
+        setTimeout(() => {
+          state.isSaving = false;
+          closeModal('soEditModal');
+        }, 850);
+      })
+      .catch(e => {
+        state.isSaving = false;
+        $('btnSaveSO').disabled = false;
+        $('btnSaveSOSpin').classList.add('hidden');
+        $('btnSaveSOText').textContent = 'Simpan Perubahan';
+        err.textContent = e.message || 'Gagal menyimpan data ke Google Sheet.';
+        err.classList.remove('hidden');
+      });
+  }
+
   ['dailyMatrixTable', 'kitMatrixTable'].forEach(id => {
     const tbl = $(id);
     if (tbl) tbl.addEventListener('click', e => {
       if (e.target.closest('button')) return;
       const td = e.target.closest('td.so-cell');
-      if (td) activateSOCell(td);
+      if (!td) return;
+      const menu = td.dataset.m === 'd' ? 'daily' : 'kitchen';
+      openSOEditModal(menu, parseInt(td.dataset.r, 10), parseInt(td.dataset.d, 10), td.dataset.t || '', td);
     });
   });
 
