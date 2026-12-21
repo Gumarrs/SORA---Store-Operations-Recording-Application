@@ -1,0 +1,123 @@
+<style>
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f4f7f4; color: #1f2937; }
+  .fresh-banner { background: linear-gradient(120deg, #ecfdf5 0%, #fef9c3 60%, #ffedd5 100%); }
+  .nav-active { background: #dcfce7; color: #15803d; font-weight: 700; }
+  .nav-active-purple { background: #f3e8ff; color: #7e22ce; font-weight: 700; }
+  .nav-active-orange { background: #ffedd5; color: #c2410c; font-weight: 700; }
+  input[type=number]::-webkit-inner-spin-button { opacity: 0.4; }
+  .toast { position: fixed; top: 18px; right: 18px; z-index: 9999; transition: all 0.25s ease; }
+
+  /* Global scrollable tables with sticky headers */
+  .sora-scroll-y { max-height: 62vh; overflow: auto; }
+  .sora-scroll-y thead th { position: sticky; top: 0; z-index: 10; background: #f9fafb; box-shadow: inset 0 -1px 0 #e5e7eb; }
+
+  /* Smooth horizontal matrix tables (Daily SO & Kitchen SO) */
+  .sora-matrix-wrap {
+    max-height: 68vh;
+    overflow: auto;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sora-matrix-wrap::-webkit-scrollbar { height: 10px; width: 10px; }
+  .sora-matrix-wrap::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+  .sora-matrix-wrap::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; border: 2px solid #f1f5f9; }
+  .sora-matrix-wrap::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+  .sora-matrix { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+  .sora-matrix th, .sora-matrix td {
+    border-right: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    background-clip: padding-box;
+    vertical-align: middle;
+  }
+  .sora-matrix thead tr:first-child th { position: sticky; top: 0; z-index: 15; height: 36px; }
+  .sora-matrix thead tr:nth-child(2) th { position: sticky; top: 36px; z-index: 14; height: 28px; }
+
+  /* Daily SO frozen columns: SKU (92px) + Nama Item (168px) + Stock Awal (148px) */
+  .d-col-sku  { position: sticky; left: 0;     width: 92px;  min-width: 92px;  max-width: 92px;  z-index: 8; background: #fff; }
+  .d-col-name { position: sticky; left: 92px;  width: 168px; min-width: 168px; max-width: 168px; z-index: 8; background: #fff; }
+  .d-col-awal { position: sticky; left: 260px; width: 148px; min-width: 148px; max-width: 148px; z-index: 8; background: #f8fafc; box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.2); }
+
+  /* Kitchen SO frozen columns: SKU (78px) + Nama Item (200px) + Stock Awal (136px) */
+  .k-col-sku  { position: sticky; left: 0;     width: 78px;  min-width: 78px;  max-width: 78px;  z-index: 8; background: #fff; }
+  .k-col-name { position: sticky; left: 78px;  width: 200px; min-width: 200px; max-width: 200px; z-index: 8; background: #fff; }
+  .k-col-awal { position: sticky; left: 278px; width: 136px; min-width: 136px; max-width: 136px; z-index: 8; background: #fffbeb; box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.2); }
+
+  .sora-matrix thead .d-col-sku,
+  .sora-matrix thead .d-col-name,
+  .sora-matrix thead .d-col-awal,
+  .sora-matrix thead .k-col-sku,
+  .sora-matrix thead .k-col-name,
+  .sora-matrix thead .k-col-awal { z-index: 25; background: #f1f5f9; }
+
+  .sora-matrix thead .d-col-awal { background: #ecfdf5; color: #065f46; }
+  .sora-matrix thead .k-col-awal { background: #fef3c7; color: #92400e; }
+  .sora-matrix tbody tr:hover td { background-color: #f8fafc; }
+  .sora-matrix tbody tr:hover .d-col-awal { background-color: #f1f5f9; }
+  .sora-matrix tbody tr:hover .k-col-awal { background-color: #fef9c3; }
+
+  /* Sticky category banner inside Daily SO matrix */
+  .cat-band-cell {
+    position: sticky;
+    left: 0;
+    z-index: 9;
+    background: #ecfdf5 !important;
+    color: #065f46;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border-bottom: 2px solid #6ee7b7 !important;
+  }
+
+  .day-group-even { background-color: #f8fafc; }
+  .day-group-odd  { background-color: #ecfdf5; }
+  .day-group-today { background-color: #dcfce7; }
+  .day-group-end { border-right: 2px solid #94a3b8 !important; }
+  .cell-dirty { background-color: #fef9c3 !important; border-color: #eab308 !important; }
+  .cell-note-alert { background-color: #fef2f2 !important; border-color: #f87171 !important; }
+  .row-flash { animation: soraFlash 2.2s ease-out; }
+  .row-flash td { background-color: #fef08a !important; }
+
+  @keyframes soraFlash {
+    0% { box-shadow: inset 0 0 0 2px #eab308; }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+  }
+
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  .so-input {
+    width: 68px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 5px 6px;
+    text-align: right;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: #ffffff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .so-input:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2); }
+  .so-input-kit { width: 78px; }
+  .so-input-kit:focus { border-color: #d97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2); }
+  .so-input-filled { background: #f8fafc; font-weight: 600; color: #0f172a; }
+  .so-input-disabled {
+    display: inline-block;
+    width: 68px;
+    height: 28px;
+    border-radius: 6px;
+    background: #7f1d1d;
+    opacity: 0.85;
+  }
+
+  /* Compact frozen columns on mobile so horizontal scroll stays comfortable */
+  @media (max-width: 767px) {
+    .d-col-sku  { width: 66px;  min-width: 66px;  max-width: 66px;  font-size: 10px; }
+    .d-col-name { left: 66px;   width: 112px; min-width: 112px; max-width: 112px; font-size: 11px; }
+    .d-col-awal { left: 178px;  width: 96px;  min-width: 96px;  max-width: 96px;  font-size: 10px; }
+    .k-col-sku  { width: 58px;  min-width: 58px;  max-width: 58px;  font-size: 10px; }
+    .k-col-name { left: 58px;   width: 126px; min-width: 126px; max-width: 126px; font-size: 11px; }
+    .k-col-awal { left: 184px;  width: 92px;  min-width: 92px;  max-width: 92px;  font-size: 10px; }
+  }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-backdrop.hidden { display: none; }
+</style>
