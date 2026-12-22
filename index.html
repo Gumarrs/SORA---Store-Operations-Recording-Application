@@ -1132,9 +1132,18 @@ body{background:#fbfaf5}
     $('noteModal').classList.remove('hidden');
   }
 
+  /* Buang teks bawaan Excel "[Threaded comment]", sisakan isi komentarnya */
+  function cleanNote(str) {
+    const s = String(str || '').replace(/\r/g, '');
+    if (s.indexOf('[Threaded comment]') === -1) return s;
+    return s
+      .replace(/\[Threaded comment\][\s\S]*?Comment:\s*/g, '')
+      .replace(/\n[ \t]*Reply:\s*/g, '\n\n');
+  }
+
   function renderNoteThread(noteStr, emptyMsg) {
     const listEl = $('noteModalList');
-    const clean = String(noteStr || '').trim();
+    const clean = cleanNote(noteStr).trim();
     if (!clean) {
       listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">' + (emptyMsg || 'Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.') + '</div>';
       return;
@@ -2174,7 +2183,7 @@ body{background:#fbfaf5}
         <td class="px-4 py-3">
           <div class="inline-flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">To Be Confirm</span>
-            ${n.note ? `<span class="text-xs text-gray-600 truncate max-w-[300px]" title="${esc(n.note)}">${esc(n.note.replace(/\n+/g, ' '))}</span>` : ''}
+            ${n.note ? `<span class="text-xs text-gray-600 truncate max-w-[300px]" title="${esc(cleanNote(n.note))}">${esc(cleanNote(n.note).replace(/\n+/g, ' '))}</span>` : ''}
           </div>
         </td>
       </tr>`).join('')
