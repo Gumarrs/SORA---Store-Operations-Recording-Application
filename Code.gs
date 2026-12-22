@@ -1215,6 +1215,228 @@ function parseSheetCommentAnchor_(anchorStr) {
   }
 }
 
+function decodeXmlEntities_(s) {
+  return String(s || '')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+function extractXlsxCommentText_(xml) {
+  const s = String(xml || '');
+  const tParts = [];
+  const tRe = /<(?:\w+:)?t\b[^>]*>([\s\S]*?)<\/(?:\w+:)?t>/gi;
+  let tm;
+  while ((tm = tRe.exec(s)) !== null) tParts.push(decodeXmlEntities_(tm[1]));
+  if (tParts.length) return tParts.join('').trim();
+  const txtM = s.match(/<(?:\w+:)?text\b[^>]*>([\s\S]*?)<\/(?:\w+:)?text>/i);
+  if (txtM) return decodeXmlEntities_(txtM[1].replace(/<[^>]+>/g, '')).trim();
+  return decodeXmlEntities_(s.replace(/<[^>]+>/g, '')).trim();
+}
+
+function getXlsxCommentsMap_(ss, forceFresh) {
+  const fileId = ss.getId();
+  const cache = CacheService.getUserCache();
+  const cKey = 'ja_xcom_v1_' + fileId;
+  if (!forceFresh) {
+    try {
+      const hit = cache.get(cKey);
+      if (hit) return JSON.parse(hit);
+    } catch (e) {}
+  }
+
+  const bySheet = {};
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+  let fetched;
+  try {
+    fetched = fetchSpreadsheetXlsxBlob_(fileId);
+  } catch (e) {
+    return { ok: false, bySheet: {}, error: String(e && e.message ? e.message : e).slice(0, 100) };
+  }
+  if (!fetched || !fetched.ok) {
+    return { ok: false, bySheet: {}, error: fetched ? fetched.error : 'Export XLSX gagal' };
+  }
+
+  try {
+    const entries = unzipXlsxBlob_(fetched.blob);
+    const fileMap = {};
+    const fileMapLower = {};
+    entries.forEach(b => {
+      const k = String(b.getName() || '').replace(/\\/g, '/').replace(/^\/+/, '');
+      fileMap[k] = b;
+      fileMapLower[k.toLowerCase()] = b;
+    });
+    const getXml_ = p => {
+      const k = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+      const b = fileMap[k] || fileMapLower[k.toLowerCase()];
+      return b ? b.getDataAsString('UTF-8') : '';
+    };
+    const normPath_ = (base, rel) => {
+      const r = String(rel || '').replace(/\\/g, '/').trim();
+      if (!r) return '';
+      if (r.startsWith('/')) return r.replace(/^\/+/, '').replace(/\/+/g, '/');
+      const parts = String(base || '').replace(/\\/g, '/').split('/').slice(0, -1).concat(r.split('/'));
+      const out = [];
+      parts.forEach(seg => {
+        if (!seg || seg === '.') return;
+        if (seg === '..') out.pop();
+        else out.push(seg);
+      });
+      return out.join('/');
+    };
+    const relsPathOf_ = p => {
+      const clean = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+      const idx = clean.lastIndexOf('/');
+      return idx === -1 ? ('_rels/' + clean + '.rels') : (clean.slice(0, idx) + '/_rels/' + clean.slice(idx + 1) + '.rels');
+    };
+    const parseRels_ = xml => {
+      const m = {};
+      if (!xml) return m;
+      const re = /<(?:\w+:)?Relationship\b[^>]*>/gi;
+      let match;
+      while ((match = re.exec(xml)) !== null) {
+        const tag = match[0];
+        const idM = tag.match(/\bId=["']([^"']+)["']/i);
+        const tM = tag.match(/\bTarget=["']([^"']+)["']/i);
+        const tyM = tag.match(/\bType=["']([^"']+)["']/i);
+        if (idM && tM) m[idM[1]] = { target: tM[1], type: tyM ? tyM[1] : '' };
+      }
+      return m;
+    };
+
+    // Peta personId -> displayName (xl/persons/person.xml)
+    const persons = {};
+    const personXml = getXml_('xl/persons/person.xml');
+    if (personXml) {
+      const pRe = /<(?:\w+:)?person\b[^>]*>/gi;
+      let pm;
+      while ((pm = pRe.exec(personXml)) !== null) {
+        const tag = pm[0];
+        const idM = tag.match(/\bid=["']([^"']+)["']/i);
+        const dnM = tag.match(/\bdisplayName=["']([^"']+)["']/i);
+        if (idM && dnM) persons[idM[1]] = decodeXmlEntities_(dnM[1]);
+      }
+    }
+
+    const wbXml = getXml_('xl/workbook.xml');
+    const wbRels = parseRels_(getXml_('xl/_rels/workbook.xml.rels'));
+    const shRe = /<(?:\w+:)?sheet\b[^>]*>/gi;
+    let sm;
+    while ((sm = shRe.exec(wbXml)) !== null) {
+      const tag = sm[0];
+      const nm = tag.match(/\bname=["']([^"']+)["']/i);
+      const rid = tag.match(/\b(?:\w+:)?id=["']([^"']+)["']/i);
+      if (!nm || !rid || !wbRels[rid[1]]) continue;
+      const sheetName = decodeXmlEntities_(nm[1]);
+      const shPath = normPath_('xl/workbook.xml', wbRels[rid[1]].target);
+      const shRels = parseRels_(getXml_(relsPathOf_(shPath)));
+      const sheetRows = {};
+      const threadedCells = {};
+
+      const pushEntry_ = (rowNum, colNum, text, isResolved) => {
+        if (!rowNum || !text) return;
+        if (!sheetRows[rowNum]) sheetRows[rowNum] = [];
+        sheetRows[rowNum].push({ col: colNum || 0, text: text, resolved: !!isResolved });
+      };
+
+      // A. Modern Threaded Comments (xl/threadedComments/threadedComment*.xml)
+      Object.keys(shRels).forEach(id => {
+        const rel = shRels[id];
+        if (!/threadedcomment/i.test(rel.type) && !/threadedcomment/i.test(rel.target)) return;
+        const tcXml = getXml_(normPath_(shPath, rel.target));
+        if (!tcXml) return;
+
+        const itemsByRef = {};
+        const tcRe = /<(?:\w+:)?threadedComment\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?threadedComment>/gi;
+        let tm;
+        while ((tm = tcRe.exec(tcXml)) !== null) {
+          const attrs = tm[1] || '';
+          const body = extractXlsxCommentText_(tm[2]);
+          if (!body) continue;
+          const refM = attrs.match(/\bref=["']([^"']+)["']/i);
+          if (!refM) continue;
+          const ref = refM[1].toUpperCase();
+          const rc = a1ToRowCol_(ref);
+          if (!rc) continue;
+          const dTM = attrs.match(/\bdT=["']([^"']+)["']/i);
+          const pidM = attrs.match(/\bpersonId=["']([^"']+)["']/i);
+          const doneM = attrs.match(/\bdone=["']([^"']+)["']/i);
+          const isDone = doneM && (doneM[1] === '1' || doneM[1] === 'true');
+          const author = (pidM && persons[pidM[1]]) ? persons[pidM[1]] : 'Cost Control';
+          const iso = dTM ? dTM[1] : '';
+          if (!itemsByRef[ref]) itemsByRef[ref] = [];
+          itemsByRef[ref].push({ row: rc.row, col: rc.col, iso: iso, author: author, body: body, done: isDone });
+        }
+
+        Object.keys(itemsByRef).forEach(ref => {
+          threadedCells[ref] = true;
+          const list = itemsByRef[ref];
+          list.sort((a, b) => String(a.iso || '').localeCompare(String(b.iso || '')));
+          list.forEach(it => {
+            const ts = fmtIsoShort_(it.iso, tz);
+            const tagDone = it.done ? ' (Selesai)' : '';
+            pushEntry_(it.row, it.col, '[' + (ts ? ts + ' - ' : '') + it.author + tagDone + ']: ' + it.body, it.done);
+          });
+        });
+      });
+
+      // B. Classic/Compatibility Comments (xl/comments*.xml) - lewati sel yg sudah terambil dari threadedComments
+      Object.keys(shRels).forEach(id => {
+        const rel = shRels[id];
+        if (/threadedcomment/i.test(rel.type) || /threadedcomment/i.test(rel.target)) return;
+        if (!/\/comments\b/i.test(rel.type) && !/\/comments\d*\.xml$/i.test(rel.target) && !/^comments\d*\.xml$/i.test(rel.target)) return;
+        const cXml = getXml_(normPath_(shPath, rel.target));
+        if (!cXml) return;
+
+        const authors = [];
+        const auRe = /<(?:\w+:)?author\b[^>]*>([\s\S]*?)<\/(?:\w+:)?author>/gi;
+        let am;
+        while ((am = auRe.exec(cXml)) !== null) authors.push(decodeXmlEntities_(am[1].replace(/<[^>]+>/g, '')).trim());
+
+        const cmRe = /<(?:\w+:)?comment\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?comment>/gi;
+        let cm;
+        while ((cm = cmRe.exec(cXml)) !== null) {
+          const attrs = cm[1] || '';
+          const refM = attrs.match(/\bref=["']([^"']+)["']/i);
+          if (!refM) continue;
+          const ref = refM[1].toUpperCase();
+          if (threadedCells[ref]) continue;
+          const rc = a1ToRowCol_(ref);
+          if (!rc) continue;
+          let txt = extractXlsxCommentText_(cm[2]);
+          if (!txt) continue;
+          // Lewati boilerplate placeholder Google/Excel
+          if (/threaded comment|version of excel/i.test(txt)) continue;
+          const aidM = attrs.match(/\bauthorId=["'](\d+)["']/i);
+          const author = (aidM && authors[parseInt(aidM[1], 10)]) ? authors[parseInt(aidM[1], 10)] : 'Cost Control';
+          // Bersihkan duplikat prefix "Author:\n..."
+          const prefRe = new RegExp('^' + author.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*:\\s*', 'i');
+          txt = txt.replace(prefRe, '').trim();
+          if (!txt) continue;
+          pushEntry_(rc.row, rc.col, '[' + author + ']: ' + txt, false);
+        }
+      });
+
+      if (Object.keys(sheetRows).length) {
+        bySheet[normalizeText_(sheetName)] = sheetRows;
+      }
+    }
+  } catch (e) {
+    return { ok: false, bySheet: {}, error: String(e && e.message ? e.message : e).slice(0, 100) };
+  }
+
+  const out = { ok: true, bySheet: bySheet, error: '' };
+  try {
+    const raw = JSON.stringify(out);
+    if (raw.length < 90000) cache.put(cKey, raw, 35);
+  } catch (e) {}
+  return out;
+}
+
 function fetchDriveCommentsRaw_(fileId, forceFresh) {
   const cache = CacheService.getUserCache();
   const key = 'ja_dcom_' + fileId;
@@ -1224,20 +1446,31 @@ function fetchDriveCommentsRaw_(fileId, forceFresh) {
       if (c) return JSON.parse(c);
     } catch (e) {}
   }
+  const all = [];
+  let pageToken = '';
   try {
-    const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) +
-      '/comments?fields=comments(id,content,author(displayName),createdTime,resolved,anchor,quotedFileContent(value),replies(content,author(displayName),createdTime))&pageSize=100';
-    const resp = UrlFetchApp.fetch(url, {
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      muteHttpExceptions: true
-    });
-    if (resp.getResponseCode() !== 200) return [];
-    const data = JSON.parse(resp.getContentText() || '{}');
-    const list = Array.isArray(data.comments) ? data.comments : [];
-    try { cache.put(key, JSON.stringify(list), 30); } catch (e) {}
-    return list;
+    for (let page = 0; page < 5; page++) {
+      let url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) +
+        '/comments?fields=nextPageToken,comments(id,content,author(displayName),createdTime,resolved,anchor,quotedFileContent(value),replies(content,author(displayName),createdTime))&pageSize=100';
+      if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
+      const resp = UrlFetchApp.fetch(url, {
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+        muteHttpExceptions: true
+      });
+      if (resp.getResponseCode() !== 200) break;
+      const data = JSON.parse(resp.getContentText() || '{}');
+      const list = Array.isArray(data.comments) ? data.comments : [];
+      list.forEach(c => all.push(c));
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
+    }
+    try {
+      const raw = JSON.stringify(all);
+      if (raw.length < 90000) cache.put(key, raw, 30);
+    } catch (e) {}
+    return all;
   } catch (e) {
-    return [];
+    return all;
   }
 }
 
@@ -1269,6 +1502,30 @@ function formatDriveCommentBlocks_(c, tz) {
 
 function getDriveCommentsByRow_(ss, sh, forceFresh) {
   const map = {};
+  const addUnique_ = (rowNum, txt) => {
+    const t = String(txt || '').trim();
+    if (!t || !rowNum) return;
+    if (!map[rowNum]) map[rowNum] = [];
+    if (!map[rowNum].includes(t)) map[rowNum].push(t);
+  };
+
+  // 1. Sumber utama (paling akurat: cell ref persis seperti H327!): XLSX Threaded Comments & Comments
+  try {
+    const xRes = getXlsxCommentsMap_(ss, forceFresh);
+    if (xRes && xRes.ok && xRes.bySheet) {
+      const sheetRows = xRes.bySheet[normalizeText_(sh.getName())];
+      if (sheetRows) {
+        Object.keys(sheetRows).forEach(rk => {
+          const rNum = parseInt(rk, 10);
+          (sheetRows[rk] || []).forEach(entry => {
+            if (!entry.resolved && entry.text) addUnique_(rNum, entry.text);
+          });
+        });
+      }
+    }
+  } catch (e) {}
+
+  // 2. Pelengkap: Drive API v3 Comments (jika memiliki anchor A1/grid valid)
   try {
     const fileId = ss.getId();
     const sheetId = String(sh.getSheetId());
@@ -1279,10 +1536,7 @@ function getDriveCommentsByRow_(ss, sh, forceFresh) {
       const a = parseSheetCommentAnchor_(c.anchor);
       if (!a || !a.row) return;
       if (a.sheetId && a.sheetId !== sheetId) return;
-      const blks = formatDriveCommentBlocks_(c, tz);
-      if (!blks.length) return;
-      if (!map[a.row]) map[a.row] = [];
-      blks.forEach(b => map[a.row].push(b));
+      formatDriveCommentBlocks_(c, tz).forEach(b => addUnique_(a.row, b));
     });
   } catch (e) {}
   return map;
@@ -1298,15 +1552,16 @@ function getRowComments(fileId, sheetType, rowNum, extra) {
     kitchen: { names: ['Kitchen Supplies - SO', 'Kitchen SO'], defCol: 8 }
   };
   const cfg = map[sheetType];
-  if (!cfg) return { ok: false, note: '', noteCol: 0 };
+  if (!cfg) return { ok: false, note: '', noteCol: 0, debugReason: 'Tipe sheet tidak valid' };
   const sh = findSheetByNames_(ss, cfg.names);
-  if (!sh) return { ok: false, note: '', noteCol: 0 };
+  if (!sh) return { ok: false, note: '', noteCol: 0, debugReason: 'Sheet tidak ditemukan' };
 
   const r = parseInt(rowNum, 10);
-  if (!r || r < 2) return { ok: false, note: '', noteCol: 0 };
+  if (!r || r < 2) return { ok: false, note: '', noteCol: 0, debugReason: 'Baris tidak valid' };
 
   const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
   const found = [];
+  const debugNotes = [];
   let noteCol = cfg.defCol;
   let foundFirst = false;
 
@@ -1359,7 +1614,25 @@ function getRowComments(fileId, sheetType, rowNum, extra) {
     }
   }
 
-  // Ambil juga Drive Threaded Comments terbaru untuk baris & kolom yang cocok
+  // 2. Sumber utama Threaded Comment (segitiga oranye di Google Sheets seperti H327!): XLSX threadedComments + comments.xml
+  try {
+    const xRes = getXlsxCommentsMap_(ss, true);
+    if (!xRes || !xRes.ok) {
+      if (xRes && xRes.error) debugNotes.push('XLSX: ' + xRes.error);
+    } else if (xRes.bySheet) {
+      const sheetRows = xRes.bySheet[normalizeText_(sh.getName())];
+      const rowEntries = (sheetRows && sheetRows[r]) ? sheetRows[r] : [];
+      rowEntries.forEach(entry => {
+        if (entry.col && (entry.col < targetColMin || entry.col > targetColMax)) return;
+        pushUnique_(entry.text);
+        if (!foundFirst && entry.col) { noteCol = entry.col; foundFirst = true; }
+      });
+    }
+  } catch (e) {
+    debugNotes.push('XLSX err: ' + String(e && e.message ? e.message : e).slice(0, 60));
+  }
+
+  // 3. Pelengkap: Drive Threaded Comments API v3 (sudah pagination)
   try {
     const sheetId = String(sh.getSheetId());
     const dComments = fetchDriveCommentsRaw_(fileId, true);
@@ -1384,7 +1657,6 @@ function getRowComments(fileId, sheetType, rowNum, extra) {
         formatDriveCommentBlocks_(c, tz).forEach(pushUnique_);
         return;
       }
-      // Fallback jika Google Sheets menyimpan anchor sebagai ID internal (bukan A1)
       if (a && a.sheetId && a.sheetId !== sheetId) return;
       const quoted = String((c.quotedFileContent && c.quotedFileContent.value) || '').trim().toLowerCase();
       if (quoted && !skipGeneric[quoted] && rowTextSet.has(quoted)) {
@@ -1393,7 +1665,12 @@ function getRowComments(fileId, sheetType, rowNum, extra) {
     });
   } catch (e) {}
 
-  return { ok: true, note: found.join('\n\n'), noteCol: noteCol };
+  return {
+    ok: true,
+    note: found.join('\n\n'),
+    noteCol: noteCol,
+    debugReason: found.length ? '' : debugNotes.join(' · ')
+  };
 }
 
 function deleteLogRow(fileId, sheetType, rowNum) {
