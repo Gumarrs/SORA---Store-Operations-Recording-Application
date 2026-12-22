@@ -1133,25 +1133,21 @@ body{background:#fbfaf5}
     $('noteModal').classList.remove('hidden');
   }
 
-  function renderNoteThread(noteStr, debugReason) {
+  function renderNoteThread(noteStr) {
     const listEl = $('noteModalList');
     const clean = String(noteStr || '').trim();
     if (!clean) {
-      const dbg = debugReason ? `<div class="mt-2 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 inline-block">Info: ${esc(debugReason)}</div>` : '';
-      listEl.innerHTML = `<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.${dbg}</div>`;
+      listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.</div>';
       return;
     }
-    const storeKey = String(state.store || '').trim().toLowerCase();
     const blocks = clean.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
     listEl.innerHTML = blocks.map((blk, i) => {
       const st = Math.min(i, 8);
       const m = blk.match(/^\[([^\]]+)\]:\s*([\s\S]*)$/);
       if (m) {
-        const hdr = m[1];
-        const hdrLow = hdr.toLowerCase();
-        const isStore = /store/i.test(hdr) || (storeKey.length >= 3 && hdrLow.includes(storeKey) && !/qcc|cost\s*control/i.test(hdr));
+        const isStore = /store/i.test(m[1]);
         return `<div style="--i:${st}" class="stagger-in rounded-2xl p-3 border ${isStore ? 'bg-emerald-50 border-emerald-200 ml-5' : 'bg-white border-red-200 mr-5'} shadow-sm">
-          <div class="text-[10px] font-extrabold ${isStore ? 'text-emerald-800' : 'text-red-800'} mb-1">${esc(hdr)}</div>
+          <div class="text-[10px] font-extrabold ${isStore ? 'text-emerald-800' : 'text-red-800'} mb-1">${esc(m[1])}</div>
           <div class="text-xs sm:text-[13px] text-gray-800 whitespace-pre-line break-words leading-relaxed">${esc(m[2])}</div>
         </div>`;
       }
@@ -1223,7 +1219,7 @@ body{background:#fbfaf5}
             syncNoteIntoState(ctx, fresh, res.noteCol);
             saveSnap();
           } else if (!prev && !fresh) {
-            renderNoteThread('', res.debugReason || '');
+            renderNoteThread('');
           }
         }
       })
