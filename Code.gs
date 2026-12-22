@@ -24,7 +24,7 @@ const MONTH_ALIASES = [
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Jus Antara - Store Mode')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
@@ -553,12 +553,13 @@ function readDailySOMatrix_(ss) {
       const p = isPotongDisabled ? '' : fastCellStr_(rowVals[ci + 1]);
       const nU = String(rowNotes[ci] || '').trim();
       const nP = String(rowNotes[ci + 1] || '').trim();
-      if (u === '' && p === '' && nU === '' && nP === '') continue; // compact payload!
+      const nX = (ci + 2 < lastCol) ? String(rowNotes[ci + 2] || '').trim() : '';
+      if (u === '' && p === '' && nU === '' && nP === '' && nX === '') continue; // compact payload!
       const cell = {};
       if (u !== '') cell.u = u;
       if (p !== '') cell.p = p;
-      if (nU || nP) {
-        cell.note = [nU ? 'Utuh: ' + nU : '', nP ? 'Potong: ' + nP : ''].filter(Boolean).join('\n\n');
+      if (nU || nP || nX) {
+        cell.note = [nU ? 'Utuh: ' + nU : '', nP ? 'Potong: ' + nP : '', nX].filter(Boolean).join('\n\n');
         if (nU) cell.noteU = nU;
         if (nP) cell.noteP = nP;
       }
@@ -627,7 +628,11 @@ function readKitchenSOMatrix_(ss) {
       const dObj = days[k];
       const ci = dObj.colIdx;
       const v = fastCellStr_(rowVals[ci]);
-      const n = [String(rowNotes[ci] || '').trim(), String(rowNotes[ci + 1] || '').trim()].filter(Boolean).join('\n\n');
+      const n = [
+        String(rowNotes[ci] || '').trim(),
+        (ci + 1 < lastCol) ? String(rowNotes[ci + 1] || '').trim() : '',
+        (ci + 2 < lastCol) ? String(rowNotes[ci + 2] || '').trim() : ''
+      ].filter(Boolean).join('\n\n');
       if (v === '' && n === '') continue; // compact payload!
       const cell = {};
       if (v !== '') cell.val = v;
@@ -838,7 +843,7 @@ function getPenyusutanMatrix(fileId) {
  * LOG SHEETS: ALL DATES + CRUD
  * =========================== */
 
-function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColIdx) {
+function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColIdx, maxNoteCols) {
   const sh = findSheetByNames_(ss, candidates);
   if (!sh) throw new Error('Sheet ' + candidates[0] + ' tidak ditemukan.');
   const lastRow = sh.getLastRow();
@@ -846,23 +851,25 @@ function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColId
 
   const range = sh.getRange(2, 1, lastRow - 1, colCount);
   const vals = range.getValues();
-  const notes = range.getNotes();
+  const noteCols = Math.max(colCount, Math.min(sh.getLastColumn() || colCount, maxNoteCols || 10));
+  const noteRange = (noteCols > colCount) ? sh.getRange(2, 1, lastRow - 1, noteCols) : range;
+  const notes = noteRange.getNotes();
   const proofMergeIds = new Array(vals.length).fill('');
 
   // Baca merge pada In, TITO, atau pada sheet lain hanya jika ada baris kosong yang mungkin hasil merge
   const needMergeScan = (mergeProofColIdx !== undefined) || vals.some(r => r[0] === '' && (r[2] !== '' || r[3] !== ''));
   if (needMergeScan) {
     try {
-      const mergedRanges = range.getMergedRanges();
+      const mergedRanges = noteRange.getMergedRanges();
       mergedRanges.forEach(mr => {
         const rStart = Math.max(2, mr.getRow());
         const rEnd = Math.min(lastRow, mr.getLastRow());
         const cStart = Math.max(1, mr.getColumn());
-        const cEnd = Math.min(colCount, mr.getLastColumn());
+        const cEnd = Math.min(noteCols, mr.getLastColumn());
         const topR = mr.getRow() - 2;
         const topC = mr.getColumn() - 1;
-        if (topR < 0 || topR >= vals.length || topC < 0 || topC >= colCount) return;
-        const topVal = vals[topR][topC];
+        if (topR < 0 || topR >= vals.length || topC < 0 || topC >= noteCols) return;
+        const topVal = topC < colCount ? vals[topR][topC] : '';
         const topNote = notes[topR][topC];
         const mId = 'm_' + mr.getRow() + '_' + mr.getColumn();
         for (let rr = rStart; rr <= rEnd; rr++) {
@@ -873,7 +880,7 @@ function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColId
               if (mergeProofColIdx !== undefined && ci === mergeProofColIdx && rEnd > rStart) proofMergeIds[ri] = mId;
               continue;
             }
-            if (vals[ri][ci] === '' || vals[ri][ci] === null) vals[ri][ci] = topVal;
+            if (ci < colCount && (vals[ri][ci] === '' || vals[ri][ci] === null)) vals[ri][ci] = topVal;
             if (topNote && !notes[ri][ci]) notes[ri][ci] = topNote;
             if (mergeProofColIdx !== undefined && ci === mergeProofColIdx && rEnd > rStart) proofMergeIds[ri] = mId;
           }
@@ -882,10 +889,14 @@ function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColId
     } catch (e) {}
   }
 
+  // Ambil Drive Threaded Comments (jika ada & diizinkan) agar komentar bubble Sheet ikut terbaca
+  const driveByRow = getDriveCommentsByRow_(ss, sh, false);
+
   const result = [];
   for (let i = 0; i < vals.length; i++) {
     const r = vals[i];
     if (r[0] === '' && r[2] === '' && r[3] === '') continue; // skip baris pemisah kosong
+    const rowNum = i + 2;
     const foundNotes = [];
     let noteCol = indicatorIdx + 1;
     let foundFirstNote = false;
@@ -899,9 +910,13 @@ function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColId
         }
       }
     }
+    const dcList = driveByRow[rowNum] || [];
+    dcList.forEach(txt => {
+      if (txt && !foundNotes.includes(txt)) foundNotes.push(txt);
+    });
     const rowNotes = foundNotes.join('\n\n');
     result.push({
-      row: i + 2,
+      row: rowNum,
       values: r,
       indicator: String(r[indicatorIdx] || '').trim(),
       note: rowNotes,
@@ -1075,9 +1090,9 @@ function replyToNote(fileId, sheetType, rowNum, extra, replyText, storeName) {
   if (!cleanReply) throw new Error('Balasan tidak boleh kosong.');
   const ss = openStoreSS_(fileId);
   const map = {
-    tito: { names: ['In, TITO', 'In TITO'], defCol: 8, scanCols: 8 },
-    proses: { names: ['Process - Management', 'Process Management'], defCol: 8, scanCols: 8 },
-    waste: { names: ['Waste - Management', 'Waste Management'], defCol: 7, scanCols: 9 },
+    tito: { names: ['In, TITO', 'In TITO'], defCol: 8, scanCols: 10 },
+    proses: { names: ['Process - Management', 'Process Management'], defCol: 8, scanCols: 10 },
+    waste: { names: ['Waste - Management', 'Waste Management'], defCol: 7, scanCols: 10 },
     daily: { names: ['Daily - SO', 'Daily SO'], defCol: 11 },
     kitchen: { names: ['Kitchen Supplies - SO', 'Kitchen SO'], defCol: 8 }
   };
@@ -1106,7 +1121,8 @@ function replyToNote(fileId, sheetType, rowNum, extra, replyText, storeName) {
     targetCol = 8 + (day - 1) * 3;
   } else {
     // Jika sudah ada catatan di salah satu kolom baris tersebut, balas di sel yang sama agar menyatu
-    const rowNotes = sh.getRange(r, 1, 1, cfg.scanCols).getNotes()[0];
+    const maxScan = Math.min(sh.getLastColumn() || cfg.scanCols, cfg.scanCols);
+    const rowNotes = sh.getRange(r, 1, 1, Math.max(cfg.defCol, maxScan)).getNotes()[0];
     let matched = false;
     for (let c = 0; c < rowNotes.length; c++) {
       if (String(rowNotes[c] || '').trim()) {
@@ -1115,7 +1131,7 @@ function replyToNote(fileId, sheetType, rowNum, extra, replyText, storeName) {
         break;
       }
     }
-    if (!matched && extra && parseInt(extra.noteCol, 10) >= 1 && parseInt(extra.noteCol, 10) <= cfg.scanCols) {
+    if (!matched && extra && parseInt(extra.noteCol, 10) >= 1 && parseInt(extra.noteCol, 10) <= Math.max(cfg.defCol, maxScan)) {
       targetCol = parseInt(extra.noteCol, 10);
     }
   }
@@ -1140,9 +1156,10 @@ function replyToNote(fileId, sheetType, rowNum, extra, replyText, storeName) {
     const baseCol = 11 + (day - 1) * 3;
     const nU = String(sh.getRange(r, baseCol).getNote() || '').trim();
     const nP = String(sh.getRange(r, baseCol + 1).getNote() || '').trim();
+    const nX = String(sh.getRange(r, baseCol + 2).getNote() || '').trim();
     return {
       ok: true,
-      note: [nU ? 'Utuh: ' + nU : '', nP ? 'Potong: ' + nP : ''].filter(Boolean).join('\n\n'),
+      note: [nU ? 'Utuh: ' + nU : '', nP ? 'Potong: ' + nP : '', nX].filter(Boolean).join('\n\n'),
       noteU: nU,
       noteP: nP,
       noteCol: cell.getColumn()
@@ -1153,14 +1170,230 @@ function replyToNote(fileId, sheetType, rowNum, extra, replyText, storeName) {
     const baseCol = 8 + (day - 1) * 3;
     const n1 = String(sh.getRange(r, baseCol).getNote() || '').trim();
     const n2 = String(sh.getRange(r, baseCol + 1).getNote() || '').trim();
+    const n3 = String(sh.getRange(r, baseCol + 2).getNote() || '').trim();
     return {
       ok: true,
-      note: [n1, n2].filter(Boolean).join('\n\n'),
+      note: [n1, n2, n3].filter(Boolean).join('\n\n'),
       noteCol: cell.getColumn()
     };
   }
 
   return { ok: true, note: updated, noteCol: cell.getColumn() };
+}
+
+/* ===========================
+ * DRIVE THREADED COMMENTS + LIVE ROW NOTES
+ * =========================== */
+
+function a1ToRowCol_(a1) {
+  const m = String(a1 || '').trim().match(/^\$?([A-Za-z]+)\$?(\d+)/);
+  if (!m) return null;
+  let col = 0;
+  const letters = m[1].toUpperCase();
+  for (let i = 0; i < letters.length; i++) col = col * 26 + (letters.charCodeAt(i) - 64);
+  return { row: parseInt(m[2], 10), col: col };
+}
+
+function parseSheetCommentAnchor_(anchorStr) {
+  if (!anchorStr) return null;
+  try {
+    const obj = JSON.parse(anchorStr);
+    // Google Sheets v3 anchor format: {"type":"workbook-range","uid":123,"range":"456:789"} atau {"r":"A1:B2"}
+    const sheetId = obj.uid !== undefined ? String(obj.uid) : (obj.sheetId !== undefined ? String(obj.sheetId) : '');
+    const rngStr = String(obj.range || obj.r || '');
+    // Format A1 (e.g. "Sheet1!H5" atau "H5:H6")
+    const bang = rngStr.includes('!') ? rngStr.split('!').pop() : rngStr;
+    const rc = a1ToRowCol_(bang.split(':')[0]);
+    if (rc) return { sheetId, row: rc.row, col: rc.col };
+    // Format numerik "startRow:endRow" atau json gridRange
+    if (obj.startRowIndex !== undefined) {
+      return { sheetId, row: parseInt(obj.startRowIndex, 10) + 1, col: parseInt(obj.startColumnIndex || 0, 10) + 1 };
+    }
+    return { sheetId, row: 0, col: 0 };
+  } catch (e) {
+    return null;
+  }
+}
+
+function fetchDriveCommentsRaw_(fileId, forceFresh) {
+  const cache = CacheService.getUserCache();
+  const key = 'ja_dcom_' + fileId;
+  if (!forceFresh) {
+    try {
+      const c = cache.get(key);
+      if (c) return JSON.parse(c);
+    } catch (e) {}
+  }
+  try {
+    const url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) +
+      '/comments?fields=comments(id,content,author(displayName),createdTime,resolved,anchor,quotedFileContent(value),replies(content,author(displayName),createdTime))&pageSize=100';
+    const resp = UrlFetchApp.fetch(url, {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      muteHttpExceptions: true
+    });
+    if (resp.getResponseCode() !== 200) return [];
+    const data = JSON.parse(resp.getContentText() || '{}');
+    const list = Array.isArray(data.comments) ? data.comments : [];
+    try { cache.put(key, JSON.stringify(list), 30); } catch (e) {}
+    return list;
+  } catch (e) {
+    return [];
+  }
+}
+
+function fmtIsoShort_(iso, tz) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return Utilities.formatDate(d, tz || 'Asia/Jakarta', 'dd/MM HH:mm');
+  } catch (e) { return ''; }
+}
+
+function formatDriveCommentBlocks_(c, tz) {
+  const blocks = [];
+  const author = (c.author && c.author.displayName) ? c.author.displayName : 'Cost Control';
+  const ts = fmtIsoShort_(c.createdTime, tz);
+  const resolvedTag = c.resolved ? ' (Selesai)' : '';
+  const head = '[' + (ts ? ts + ' - ' : '') + author + resolvedTag + ']: ' + String(c.content || '').trim();
+  if (String(c.content || '').trim()) blocks.push(head);
+  (c.replies || []).forEach(rp => {
+    const rt = String(rp.content || '').trim();
+    if (!rt) return;
+    const ra = (rp.author && rp.author.displayName) ? rp.author.displayName : 'User';
+    const rts = fmtIsoShort_(rp.createdTime, tz);
+    blocks.push('[' + (rts ? rts + ' - ' : '') + ra + ']: ' + rt);
+  });
+  return blocks;
+}
+
+function getDriveCommentsByRow_(ss, sh, forceFresh) {
+  const map = {};
+  try {
+    const fileId = ss.getId();
+    const sheetId = String(sh.getSheetId());
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+    const comments = fetchDriveCommentsRaw_(fileId, forceFresh);
+    comments.forEach(c => {
+      if (c.resolved) return;
+      const a = parseSheetCommentAnchor_(c.anchor);
+      if (!a || !a.row) return;
+      if (a.sheetId && a.sheetId !== sheetId) return;
+      const blks = formatDriveCommentBlocks_(c, tz);
+      if (!blks.length) return;
+      if (!map[a.row]) map[a.row] = [];
+      blks.forEach(b => map[a.row].push(b));
+    });
+  } catch (e) {}
+  return map;
+}
+
+function getRowComments(fileId, sheetType, rowNum, extra) {
+  const ss = openStoreSS_(fileId);
+  const map = {
+    tito: { names: ['In, TITO', 'In TITO'], defCol: 8, scanCols: 10 },
+    proses: { names: ['Process - Management', 'Process Management'], defCol: 8, scanCols: 10 },
+    waste: { names: ['Waste - Management', 'Waste Management'], defCol: 7, scanCols: 10 },
+    daily: { names: ['Daily - SO', 'Daily SO'], defCol: 11 },
+    kitchen: { names: ['Kitchen Supplies - SO', 'Kitchen SO'], defCol: 8 }
+  };
+  const cfg = map[sheetType];
+  if (!cfg) return { ok: false, note: '', noteCol: 0 };
+  const sh = findSheetByNames_(ss, cfg.names);
+  if (!sh) return { ok: false, note: '', noteCol: 0 };
+
+  const r = parseInt(rowNum, 10);
+  if (!r || r < 2) return { ok: false, note: '', noteCol: 0 };
+
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+  const found = [];
+  let noteCol = cfg.defCol;
+  let foundFirst = false;
+
+  const pushUnique_ = txt => {
+    const t = String(txt || '').trim();
+    if (t && !found.includes(t)) found.push(t);
+  };
+
+  let targetColMin = 1, targetColMax = sh.getLastColumn();
+  if (sheetType === 'daily') {
+    const day = parseInt(extra && extra.day, 10) || 1;
+    const baseCol = 11 + (day - 1) * 3;
+    targetColMin = baseCol;
+    targetColMax = baseCol + 2;
+    const nArr = sh.getRange(r, baseCol, 1, 3).getNotes()[0];
+    if (String(nArr[0] || '').trim()) { pushUnique_('Utuh: ' + String(nArr[0]).trim()); noteCol = baseCol; foundFirst = true; }
+    if (String(nArr[1] || '').trim()) { pushUnique_('Potong: ' + String(nArr[1]).trim()); if (!foundFirst) noteCol = baseCol + 1; foundFirst = true; }
+    if (String(nArr[2] || '').trim()) { pushUnique_(String(nArr[2]).trim()); if (!foundFirst) noteCol = baseCol + 2; }
+  } else if (sheetType === 'kitchen') {
+    const day = parseInt(extra && extra.day, 10) || 1;
+    const baseCol = 8 + (day - 1) * 3;
+    targetColMin = baseCol;
+    targetColMax = baseCol + 2;
+    const nArr = sh.getRange(r, baseCol, 1, 3).getNotes()[0];
+    for (let c = 0; c < nArr.length; c++) {
+      if (String(nArr[c] || '').trim()) {
+        pushUnique_(nArr[c]);
+        if (!foundFirst) { noteCol = baseCol + c; foundFirst = true; }
+      }
+    }
+  } else {
+    const maxScan = Math.min(sh.getLastColumn() || cfg.scanCols, cfg.scanCols);
+    targetColMax = maxScan;
+    const rowNotes = sh.getRange(r, 1, 1, Math.max(cfg.defCol, maxScan)).getNotes()[0];
+    for (let c = 0; c < rowNotes.length; c++) {
+      let nt = String(rowNotes[c] || '').trim();
+      if (!nt) {
+        try {
+          const cell = sh.getRange(r, c + 1);
+          if (cell.isPartOfMerge()) {
+            const mrs = cell.getMergedRanges();
+            if (mrs && mrs.length) nt = String(mrs[0].getCell(1, 1).getNote() || '').trim();
+          }
+        } catch (e) {}
+      }
+      if (nt) {
+        pushUnique_(nt);
+        if (!foundFirst) { noteCol = c + 1; foundFirst = true; }
+      }
+    }
+  }
+
+  // Ambil juga Drive Threaded Comments terbaru untuk baris & kolom yang cocok
+  try {
+    const sheetId = String(sh.getSheetId());
+    const dComments = fetchDriveCommentsRaw_(fileId, true);
+    const rowTextSet = new Set();
+    const itemLow = (extra && extra.item) ? String(extra.item).trim().toLowerCase() : '';
+    if (itemLow.length >= 3) rowTextSet.add(itemLow);
+    const skipGeneric = { 'to be confirm': 1, 'clear': 1, 'transfer in': 1, 'transfer out': 1, 'spoilage': 1, 'compliment': 1 };
+    try {
+      const rv = sh.getRange(r, 1, 1, Math.min(sh.getLastColumn() || 10, 10)).getDisplayValues()[0];
+      rv.forEach(x => {
+        const s = String(x || '').trim().toLowerCase();
+        if (s && s.length >= 12 && !skipGeneric[s]) rowTextSet.add(s);
+      });
+    } catch (e) {}
+
+    dComments.forEach(c => {
+      const a = parseSheetCommentAnchor_(c.anchor);
+      if (a && a.row) {
+        if (a.sheetId && a.sheetId !== sheetId) return;
+        if (a.row !== r) return;
+        if (a.col && (a.col < targetColMin || a.col > targetColMax)) return;
+        formatDriveCommentBlocks_(c, tz).forEach(pushUnique_);
+        return;
+      }
+      // Fallback jika Google Sheets menyimpan anchor sebagai ID internal (bukan A1)
+      if (a && a.sheetId && a.sheetId !== sheetId) return;
+      const quoted = String((c.quotedFileContent && c.quotedFileContent.value) || '').trim().toLowerCase();
+      if (quoted && !skipGeneric[quoted] && rowTextSet.has(quoted)) {
+        formatDriveCommentBlocks_(c, tz).forEach(pushUnique_);
+      }
+    });
+  } catch (e) {}
+
+  return { ok: true, note: found.join('\n\n'), noteCol: noteCol };
 }
 
 function deleteLogRow(fileId, sheetType, rowNum) {

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>Jus Antara - Store Mode</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -70,66 +70,89 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: KOMENTAR / NOTE CC (APPEND-ONLY) -->
-  <div id="noteModal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl border border-red-100 overflow-hidden">
-      <div class="px-5 py-3.5 border-b bg-red-50/70 flex items-start justify-between gap-2">
+  <div id="noteModal" class="hidden modal-backdrop fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this)closeModal('noteModal')">
+    <div class="modal-card bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl border border-red-100 overflow-hidden pb-[env(safe-area-inset-bottom)] sm:pb-0">
+      <div class="px-5 py-3.5 border-b bg-gradient-to-r from-red-50 to-white flex items-start justify-between gap-2">
         <div class="flex items-start gap-2.5 min-w-0">
-          <span id="noteModalIcon" class="w-7 h-7 shrink-0 rounded-full bg-red-700 text-white italic font-extrabold text-sm flex items-center justify-center mt-0.5">i</span>
+          <span id="noteModalIcon" class="w-8 h-8 shrink-0 rounded-full bg-red-800 text-white italic font-extrabold text-sm flex items-center justify-center mt-0.5 shadow-sm">i</span>
           <div class="min-w-0">
-            <h3 id="noteModalTitle" class="font-bold text-gray-900 text-sm">Komentar &amp; Konfirmasi</h3>
-            <p id="noteModalMeta" class="text-[11px] text-gray-600 truncate"></p>
+            <h3 id="noteModalTitle" class="font-extrabold text-gray-900 text-sm tracking-tight">Komentar &amp; Konfirmasi</h3>
+            <p id="noteModalMeta" class="text-[11px] font-medium text-gray-600 truncate"></p>
+            <div id="noteSyncPill" class="hidden inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              <span class="w-2.5 h-2.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></span>
+              Memuat komentar terbaru...
+            </div>
           </div>
         </div>
-        <button onclick="closeModal('noteModal')" class="w-7 h-7 rounded-full hover:bg-white text-gray-500 hover:text-gray-800 font-bold text-lg leading-none">&times;</button>
+        <button onclick="closeModal('noteModal')" class="w-8 h-8 shrink-0 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 font-bold text-xl leading-none flex items-center justify-center">&times;</button>
       </div>
-      <div class="p-4 overflow-y-auto flex-1 space-y-3 bg-gray-50/60">
-        <div id="noteModalList" class="space-y-2"></div>
-        <p id="noteModalText" class="hidden text-sm text-gray-700 whitespace-pre-line bg-white p-3 rounded-xl border border-gray-200"></p>
+      <div class="p-4 overflow-y-auto flex-1 space-y-3 bg-gray-50/75" style="-webkit-overflow-scrolling:touch">
+        <div id="noteModalList" class="space-y-2.5"></div>
+        <p id="noteModalText" class="hidden text-sm text-gray-700 whitespace-pre-line bg-white p-3.5 rounded-xl border border-gray-200 leading-relaxed"></p>
       </div>
       <div id="noteReplyWrap" class="hidden p-4 border-t bg-white space-y-2">
         <div class="flex items-center justify-between">
-          <label for="noteReplyInput" class="text-xs font-bold text-gray-700">Balas Komentar</label>
+          <label for="noteReplyInput" class="text-xs font-bold text-gray-800">Balas Komentar</label>
           <span class="text-[10px] text-gray-400 italic">Balasan tidak dapat dihapus</span>
         </div>
-        <textarea id="noteReplyInput" rows="2" placeholder="Tulis balasan / penjelasan untuk Cost Control..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-red-800/30 focus:border-red-800 outline-none resize-none"></textarea>
+        <textarea id="noteReplyInput" rows="2" placeholder="Tulis balasan / penjelasan untuk Cost Control..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-red-800/25 focus:border-red-800 outline-none resize-none transition"></textarea>
         <p id="noteReplyErr" class="hidden text-xs text-red-600 font-semibold"></p>
         <div class="flex justify-end gap-2">
           <button onclick="closeModal('noteModal')" class="px-4 py-2 rounded-xl border text-xs font-semibold text-gray-600 hover:bg-gray-50">Tutup</button>
-          <button id="btnSendReply" onclick="submitNoteReply()" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 disabled:bg-gray-300 text-white text-xs font-bold">Kirim Balasan</button>
+          <button id="btnSendReply" onclick="submitNoteReply()" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 disabled:bg-gray-300 text-white text-xs font-bold shadow-sm">Kirim Balasan</button>
         </div>
       </div>
       <div id="noteCloseOnlyWrap" class="p-3.5 border-t bg-white">
-        <button onclick="closeModal('noteModal')" class="w-full py-2.5 bg-gray-900 text-white rounded-xl text-sm font-semibold">Tutup</button>
+        <button onclick="closeModal('noteModal')" class="w-full py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-sm font-semibold">Tutup</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: EVIDENCE PREVIEW -->
-  <div id="imgModal" class="hidden fixed inset-0 z-[80] bg-black/65 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 border-b flex items-center justify-between">
-        <span class="font-bold text-sm text-gray-800">Preview Bukti / Evidence</span>
-        <button onclick="closeModal('imgModal')" class="w-8 h-8 rounded-full hover:bg-gray-100 font-bold text-gray-600 text-lg">&times;</button>
+  <!-- MODAL: EVIDENCE PREVIEW (ROTATE + ZOOM + PAN + PINCH) -->
+  <div id="imgModal" class="hidden modal-backdrop fixed inset-0 z-[80] bg-black/80 backdrop-blur-[3px] flex items-center justify-center p-2 sm:p-4" onclick="if(event.target===this)closeModal('imgModal')">
+    <div class="modal-card bg-white rounded-2xl max-w-3xl w-[96vw] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border border-white/10">
+      <div class="px-4 sm:px-5 py-3 border-b bg-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="font-extrabold text-sm text-gray-900 block truncate">Preview Bukti / Evidence</span>
+          <span class="text-[10px] text-gray-500 hidden sm:block">Scroll / cubit untuk zoom • Seret untuk geser • Ketuk 2x untuk perbesar</span>
+        </div>
+        <button onclick="closeModal('imgModal')" class="w-8 h-8 shrink-0 rounded-full hover:bg-gray-100 font-bold text-gray-600 text-xl leading-none flex items-center justify-center">&times;</button>
       </div>
-      <div class="p-4 flex flex-col items-center justify-center min-h-[240px] bg-gray-50">
-        <div id="imgWait" class="hidden py-10 flex flex-col items-center justify-center gap-3 text-center">
-          <div class="w-8 h-8 border-4 border-red-800 border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-sm font-bold text-gray-700">Mohon tunggu sebentar...</p>
-          <p class="text-xs text-gray-500">Gambar bukti sedang dimuat.</p>
+      <div id="imgStage" class="img-stage relative flex items-center justify-center h-[58vh] sm:h-[66vh] bg-neutral-900 overflow-hidden select-none">
+        <div id="imgWait" class="hidden py-10 flex flex-col items-center justify-center gap-3 text-center px-4">
+          <div class="w-9 h-9 border-4 border-red-400 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm font-bold text-white">Mohon tunggu sebentar...</p>
+          <p class="text-xs text-neutral-400">Gambar bukti sedang dimuat.</p>
         </div>
-        <img id="imgPreviewEl" class="hidden max-h-[65vh] rounded-xl object-contain shadow" style="display:none" alt="">
-        <div id="imgErrorMsg" class="hidden text-center p-4">
-          <p class="text-sm font-bold text-red-600 mb-1">Gambar gagal dimuat langsung</p>
-          <p class="text-xs text-gray-500 mb-3">Tautan kemungkinan berupa album Imgur atau akses terbatas.</p>
-          <a id="imgFallbackLink" href="#" target="_blank" rel="noopener" class="inline-block px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold">Buka Tautan Asli ↗</a>
+        <img id="imgPreviewEl" draggable="false" class="hidden img-transform max-w-full max-h-full object-contain rounded-lg shadow-2xl will-change-transform" style="display:none" alt="Bukti Evidence">
+        <div id="imgErrorMsg" class="hidden text-center p-6 bg-white/95 rounded-2xl shadow-xl mx-4 max-w-sm">
+          <p class="text-sm font-extrabold text-red-700 mb-1">Gambar gagal dimuat langsung</p>
+          <p class="text-xs text-gray-500 mb-3.5">Tautan kemungkinan berupa album Imgur atau akses terbatas.</p>
+          <a id="imgFallbackLink" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-bold">Buka Tautan Asli ↗</a>
         </div>
+      </div>
+      <div id="imgToolbar" class="px-3 sm:px-4 py-2.5 border-t bg-gray-50 flex flex-wrap items-center justify-between gap-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:pb-2.5">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="imgRotate(-90)" class="w-9 h-9 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 hover:border-gray-300 text-gray-700 flex items-center justify-center shadow-sm" title="Putar Kiri (-90°)" aria-label="Putar Kiri">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button type="button" onclick="imgRotate(90)" class="w-9 h-9 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 hover:border-gray-300 text-gray-700 flex items-center justify-center shadow-sm" title="Putar Kanan (+90°)" aria-label="Putar Kanan">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="imgZoomStep(-0.35)" class="w-9 h-9 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-extrabold text-base flex items-center justify-center shadow-sm" title="Perkecil" aria-label="Perkecil">&minus;</button>
+          <button type="button" id="imgZoomLabel" onclick="imgResetTransform()" class="min-w-[60px] h-9 px-2.5 rounded-xl bg-white border border-gray-200 hover:bg-red-50 hover:text-red-800 hover:border-red-200 text-xs font-extrabold text-gray-800 shadow-sm tabular-nums" title="Klik untuk reset ukuran & rotasi">100%</button>
+          <button type="button" onclick="imgZoomStep(0.35)" class="w-9 h-9 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-extrabold text-base flex items-center justify-center shadow-sm" title="Perbesar" aria-label="Perbesar">+</button>
+        </div>
+        <a id="imgOpenRawLink" href="#" target="_blank" rel="noopener" class="h-9 px-3 rounded-xl bg-red-800 hover:bg-red-900 text-white text-xs font-bold inline-flex items-center gap-1 shadow-sm whitespace-nowrap">Asli ↗</a>
       </div>
     </div>
   </div>
 
   <!-- MODAL: CONTOH WASTE (KOLOM K ASLI BESAR) -->
-  <div id="wasteExampleModal" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-5xl w-[96vw] max-h-[93vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200">
+  <div id="wasteExampleModal" class="hidden modal-backdrop fixed inset-0 z-[80] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-5xl w-[96vw] max-h-[93vh] flex flex-col shadow-2xl overflow-hidden border border-gray-200">
       <div class="px-5 py-3.5 border-b bg-red-900 text-white flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h3 class="font-extrabold text-sm sm:text-base tracking-wide">Contoh Evidence Waste — Kolom K</h3>
@@ -149,8 +172,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: EDIT DAILY SO / KITCHEN SO (PROFESIONAL & MODERN) -->
-  <div id="soEditModal" class="hidden fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100">
+  <div id="soEditModal" class="hidden modal-backdrop fixed inset-0 z-[80] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-gray-100">
       <div id="soModalHeader" class="px-5 py-4 border-b bg-gradient-to-r from-red-800 to-red-700 text-white flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-2 mb-1">
@@ -209,8 +232,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: DELETE CONFIRMATION -->
-  <div id="delModal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+  <div id="delModal" class="hidden modal-backdrop fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-gray-900">Konfirmasi Hapus Data</h3>
         <button onclick="closeModal('delModal')" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
@@ -224,8 +247,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: LOGOUT CONFIRMATION -->
-  <div id="logoutModal" class="hidden fixed inset-0 z-[85] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('logoutModal')">
-    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-gray-100">
+  <div id="logoutModal" class="hidden modal-backdrop fixed inset-0 z-[85] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('logoutModal')">
+    <div class="modal-card bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-gray-100">
       <div class="px-5 py-4 border-b bg-gradient-to-r from-red-900 to-red-800 text-white flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-8 h-8 shrink-0 rounded-full bg-white/15 flex items-center justify-center text-sm font-extrabold">!</span>
@@ -252,8 +275,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: INTITO ADD / EDIT (MULTI ITEM) -->
-  <div id="titoModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="titoModal" class="hidden modal-backdrop fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b flex items-center justify-between bg-emerald-50/60">
         <h3 id="titoModalTitle" class="font-bold text-gray-900">Tambah Transaksi In / TITO</h3>
         <button onclick="safeCloseModal('titoModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
@@ -301,8 +324,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: WASTE ADD / EDIT -->
-  <div id="wasteModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="wasteModal" class="hidden modal-backdrop fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b flex items-center justify-between bg-purple-50/70">
         <h3 id="wasteModalTitle" class="font-bold text-gray-900">Tambah Catatan Waste</h3>
         <button onclick="safeCloseModal('wasteModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
@@ -363,8 +386,8 @@ body{background:#fbfaf5}
   </div>
 
   <!-- MODAL: PROSES ADD / EDIT -->
-  <div id="prosModal" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  <div id="prosModal" class="hidden modal-backdrop fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-card bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b flex items-center justify-between bg-sky-50/70">
         <h3 id="prosModalTitle" class="font-bold text-gray-900">Catat Proses Pengolahan</h3>
         <button onclick="safeCloseModal('prosModal')" class="w-8 h-8 rounded-full hover:bg-white font-bold text-gray-600 text-xl">&times;</button>
@@ -433,44 +456,87 @@ body{background:#fbfaf5}
 
   <!-- MAIN APP SHELL -->
   <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
-    <aside class="hidden md:flex md:flex-col md:w-64 bg-white/95 backdrop-blur border-r border-gray-200 sticky top-0 h-screen justify-between p-5">
+    <aside class="hidden md:flex md:flex-col md:w-64 bg-white/95 backdrop-blur-md border-r border-gray-200 sticky top-0 h-screen justify-between p-5 shadow-sm">
       <div>
         <div class="mb-6">
-          <div class="text-2xl font-extrabold text-red-800">Jus Antara</div>
-          <div class="text-[11px] text-emerald-700 italic">Freshness That Brings a Better Day.</div>
-          <span class="inline-block mt-2 bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">Store Mode</span>
+          <div class="text-2xl font-extrabold text-red-800 tracking-tight">Jus Antara</div>
+          <div class="text-[11px] text-emerald-700 italic font-medium">Freshness That Brings a Better Day.</div>
+          <span class="inline-block mt-2 bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Store Mode</span>
         </div>
-        <nav class="space-y-1.5 text-sm" id="deskNav">
-          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Dashboard</span></button>
-          <button onclick="switchTab('tito')" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>In Tito</span></button>
-          <button onclick="switchTab('waste')" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Waste</span></button>
-          <button onclick="switchTab('proses')" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Proses</span></button>
-          <button onclick="switchTab('daily')" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Daily SO</span></button>
-          <button onclick="switchTab('kitchen')" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Kitchen SO</span></button>
-          <div class="pt-2 pb-1 px-3 text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Laporan (View Only)</div>
-          <button onclick="switchTab('variance')" data-tab="variance" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Variance</span><span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span></button>
-          <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100"><span>Penyusutan</span><span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span></button>
+        <nav class="space-y-1 text-sm" id="deskNav">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('tito')" data-tab="tito" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <span>In Tito</span>
+          </button>
+          <button onclick="switchTab('waste')" data-tab="waste" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            <span>Waste</span>
+          </button>
+          <button onclick="switchTab('proses')" data-tab="proses" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Proses</span>
+          </button>
+          <button onclick="switchTab('daily')" data-tab="daily" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+            <span>Daily SO</span>
+          </button>
+          <button onclick="switchTab('kitchen')" data-tab="kitchen" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>Kitchen SO</span>
+          </button>
+          <div class="pt-3 pb-1 px-3 text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Laporan (View Only)</div>
+          <button onclick="switchTab('variance')" data-tab="variance" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <span class="inline-flex items-center gap-3 min-w-0">
+              <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              <span>Variance</span>
+            </span>
+            <span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span>
+          </button>
+          <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-gray-600 hover:bg-gray-100">
+            <span class="inline-flex items-center gap-3 min-w-0">
+              <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
+              <span>Penyusutan</span>
+            </span>
+            <span class="nav-view-pill text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">View</span>
+          </button>
         </nav>
       </div>
       <div class="border-t pt-4">
         <div class="flex items-center gap-2.5 mb-3">
-          <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center">ST</div>
+          <div id="avatarInit" class="w-9 h-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shadow-sm">ST</div>
           <div class="min-w-0">
-            <div id="sideStoreName" class="text-sm font-bold truncate">Store</div>
+            <div id="sideStoreName" class="text-sm font-bold text-gray-900 truncate">Store</div>
             <div id="sidePeriod" class="text-[11px] text-gray-500 truncate">-</div>
           </div>
         </div>
-        <button onclick="askLogout()" class="w-full py-2 rounded-xl border text-xs font-semibold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">Logout / Ganti Periode</button>
+        <button onclick="askLogout()" class="w-full py-2.5 px-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 inline-flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Logout / Ganti Periode</span>
+        </button>
       </div>
     </aside>
 
-    <main class="flex-1 pb-24 md:pb-8 min-w-0">
-      <header class="fresh-banner px-4 md:px-8 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 id="pageTitle" class="text-xl md:text-2xl font-extrabold text-gray-900">Selamat datang </h2>
-          <p id="pageSub" class="text-xs md:text-sm text-gray-600">Input data operasional harian dengan mudah.</p>
+    <main class="flex-1 pb-[calc(5.6rem+env(safe-area-inset-bottom))] md:pb-8 min-w-0">
+      <header class="fresh-banner px-4 md:px-8 py-3.5 md:py-4 border-b border-gray-200/90 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sticky top-0 z-20 bg-white/95 backdrop-blur-md">
+        <div class="flex items-start justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <div class="md:hidden flex items-center gap-1.5 mb-0.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-800 bg-red-50 border border-red-100 px-2 py-0.5 rounded-full">Jus Antara</span>
+              <span id="mobStorePill" class="text-[10px] font-bold text-emerald-800 truncate"></span>
+            </div>
+            <h2 id="pageTitle" class="text-lg sm:text-xl md:text-2xl font-extrabold text-gray-900 tracking-tight leading-tight truncate">Selamat datang</h2>
+            <p id="pageSub" class="text-[11px] sm:text-xs md:text-sm text-gray-500 leading-snug line-clamp-1">Input data operasional harian dengan mudah.</p>
+          </div>
+          <button onclick="askLogout()" class="md:hidden shrink-0 inline-flex items-center gap-1.5 bg-white border border-red-200 rounded-xl px-2.5 py-2 text-[11px] font-bold text-red-700 hover:bg-red-50 shadow-sm" aria-label="Logout">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            <span>Logout</span>
+          </button>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div class="bg-white/90 border border-emerald-200 rounded-xl px-2 py-1 flex items-center gap-1 shadow-sm">
             <button onclick="stepDay(-1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 font-bold text-emerald-800">&lsaquo;</button>
             <span class="text-xs text-gray-500 font-semibold">Tgl</span>
@@ -478,60 +544,59 @@ body{background:#fbfaf5}
             <button onclick="stepDay(1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 font-bold text-emerald-800">&rsaquo;</button>
           </div>
           <span id="syncBadge" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-sm"><span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>Sinkron...</span>
-          <button id="btnAutoSync" onclick="toggleAutoSync()" class="bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-xl px-2.5 py-2 text-[11px] font-bold shadow-sm transition inline-flex items-center gap-1.5" title="Sinkronisasi otomatis sheet aktif setiap 20 detik">
+          <button id="btnAutoSync" onclick="toggleAutoSync()" class="bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-xl px-2.5 py-1.5 sm:py-2 text-[11px] font-bold shadow-sm inline-flex items-center gap-1.5" title="Sinkronisasi otomatis sheet aktif setiap 20 detik">
             <span id="autoSyncDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span id="autoSyncLabel">Live</span>
           </button>
-          <span id="lastSyncLabel" class="hidden sm:inline text-[11px] font-semibold text-gray-500"></span>
-          <button id="btnRefreshAll" onclick="refreshCurrentSheet(this)" class="bg-white border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-60 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition">↻ Refresh Dashboard</button>
-          <button onclick="askLogout()" class="md:hidden bg-white border rounded-xl px-3 py-2 text-xs font-bold text-red-700 shadow-sm">Logout</button>
+          <span id="lastSyncLabel" class="text-[10px] sm:text-[11px] font-semibold text-gray-400"></span>
+          <button id="btnRefreshAll" onclick="refreshCurrentSheet(this)" class="bg-white border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-60 rounded-xl px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-bold shadow-sm">↻ Refresh Dashboard</button>
         </div>
       </header>
 
-      <div class="p-4 md:p-6 max-w-[1400px] mx-auto space-y-4">
+      <div class="p-3 sm:p-4 md:p-6 max-w-[1400px] mx-auto space-y-4">
 
         <!-- TAB: DASHBOARD -->
-        <section id="tab-dashboard" class="space-y-5">
-          <div id="dashMenuGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div onclick="openDashMenu('tito')" class="cursor-pointer bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between gap-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">In Tito</span>
-                <span id="cardTitoBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">0</span>
+        <section id="tab-dashboard" class="space-y-4 sm:space-y-5">
+          <div id="dashMenuGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+            <div onclick="openDashMenu('tito')" style="--i:0" class="stagger-in press-card cursor-pointer bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-red-300 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-gray-700 uppercase tracking-wide">In Tito</span>
+                <span id="cardTitoBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">0</span>
               </div>
-              <div id="cardTitoCount" class="text-2xl font-extrabold text-gray-900">0</div>
-              <div id="cardTitoSub" class="text-[11px] text-gray-500">To Be Confirm</div>
+              <div id="cardTitoCount" class="text-2xl font-extrabold text-gray-900 tabular-nums">0</div>
+              <div id="cardTitoSub" class="text-[11px] text-gray-500 leading-tight">To Be Confirm</div>
             </div>
-            <div onclick="openDashMenu('waste')" class="cursor-pointer bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between gap-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">Waste</span>
-                <span id="cardWasteBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">0</span>
+            <div onclick="openDashMenu('waste')" style="--i:1" class="stagger-in press-card cursor-pointer bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-red-300 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-gray-700 uppercase tracking-wide">Waste</span>
+                <span id="cardWasteBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">0</span>
               </div>
-              <div id="cardWasteCount" class="text-2xl font-extrabold text-gray-900">0</div>
-              <div id="cardWasteSub" class="text-[11px] text-gray-500">To Be Confirm</div>
+              <div id="cardWasteCount" class="text-2xl font-extrabold text-gray-900 tabular-nums">0</div>
+              <div id="cardWasteSub" class="text-[11px] text-gray-500 leading-tight">To Be Confirm</div>
             </div>
-            <div onclick="openDashMenu('proses')" class="cursor-pointer bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between gap-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">Proses</span>
-                <span id="cardProsesBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">0</span>
+            <div onclick="openDashMenu('proses')" style="--i:2" class="stagger-in press-card cursor-pointer bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-red-300 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-gray-700 uppercase tracking-wide">Proses</span>
+                <span id="cardProsesBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">0</span>
               </div>
-              <div id="cardProsesCount" class="text-2xl font-extrabold text-gray-900">0</div>
-              <div id="cardProsesSub" class="text-[11px] text-gray-500">To Be Confirm</div>
+              <div id="cardProsesCount" class="text-2xl font-extrabold text-gray-900 tabular-nums">0</div>
+              <div id="cardProsesSub" class="text-[11px] text-gray-500 leading-tight">To Be Confirm</div>
             </div>
-            <div onclick="openDashMenu('daily')" class="cursor-pointer bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between gap-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">Daily SO</span>
-                <span id="cardDailyBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">0</span>
+            <div onclick="openDashMenu('daily')" style="--i:3" class="stagger-in press-card cursor-pointer bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-red-300 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-gray-700 uppercase tracking-wide">Daily SO</span>
+                <span id="cardDailyBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">0</span>
               </div>
-              <div id="cardDailyCount" class="text-2xl font-extrabold text-gray-900">0</div>
-              <div id="cardDailySub" class="text-[11px] text-gray-500">To Be Confirm</div>
+              <div id="cardDailyCount" class="text-2xl font-extrabold text-gray-900 tabular-nums">0</div>
+              <div id="cardDailySub" class="text-[11px] text-gray-500 leading-tight">To Be Confirm</div>
             </div>
-            <div onclick="openDashMenu('kitchen')" class="cursor-pointer bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:shadow-md hover:border-red-300 transition flex flex-col justify-between gap-2 col-span-2 sm:col-span-1">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gray-700 uppercase tracking-wide">Kitchen SO</span>
-                <span id="cardKitchenBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">0</span>
+            <div onclick="openDashMenu('kitchen')" style="--i:4" class="stagger-in press-card cursor-pointer bg-white border border-gray-200 rounded-2xl p-3.5 sm:p-4 shadow-sm hover:shadow-md hover:border-red-300 flex flex-col justify-between gap-2 col-span-2 sm:col-span-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-extrabold text-gray-700 uppercase tracking-wide">Kitchen SO</span>
+                <span id="cardKitchenBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 whitespace-nowrap">0</span>
               </div>
-              <div id="cardKitchenCount" class="text-2xl font-extrabold text-gray-900">0</div>
-              <div id="cardKitchenSub" class="text-[11px] text-gray-500">To Be Confirm</div>
+              <div id="cardKitchenCount" class="text-2xl font-extrabold text-gray-900 tabular-nums">0</div>
+              <div id="cardKitchenSub" class="text-[11px] text-gray-500 leading-tight">To Be Confirm</div>
             </div>
           </div>
 
@@ -782,16 +847,40 @@ body{background:#fbfaf5}
       </div>
     </main>
 
-    <!-- MOBILE BOTTOM NAV -->
-    <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 flex items-center overflow-x-auto px-1.5 py-2 gap-1 z-30 text-[10px] font-semibold">
-      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Home</span></button>
-      <button onclick="switchTab('tito')" data-tab="tito" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>In Tito</span></button>
-      <button onclick="switchTab('waste')" data-tab="waste" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Waste</span></button>
-      <button onclick="switchTab('proses')" data-tab="proses" class="shrink-0 flex-1 min-w-[54px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Proses</span></button>
-      <button onclick="switchTab('daily')" data-tab="daily" class="shrink-0 flex-1 min-w-[58px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Daily SO</span></button>
-      <button onclick="switchTab('kitchen')" data-tab="kitchen" class="shrink-0 flex-1 min-w-[58px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Kitchen</span></button>
-      <button onclick="switchTab('variance')" data-tab="variance" class="shrink-0 flex-1 min-w-[60px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Variance</span></button>
-      <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="shrink-0 flex-1 min-w-[68px] py-1.5 px-2 rounded-lg text-gray-600 flex flex-col items-center"><span>Penyusutan</span></button>
+    <!-- MOBILE BOTTOM NAV (iOS & Android Smartphone Dock with Icons) -->
+    <nav id="mobNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200/90 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] flex items-stretch overflow-x-auto no-scrollbar snap-x px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] gap-1 z-30">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mob-btn snap-center shrink-0 min-w-[60px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Home</span>
+      </button>
+      <button onclick="switchTab('tito')" data-tab="tito" class="mob-btn snap-center shrink-0 min-w-[60px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">In Tito</span>
+      </button>
+      <button onclick="switchTab('waste')" data-tab="waste" class="mob-btn snap-center shrink-0 min-w-[60px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Waste</span>
+      </button>
+      <button onclick="switchTab('proses')" data-tab="proses" class="mob-btn snap-center shrink-0 min-w-[60px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Proses</span>
+      </button>
+      <button onclick="switchTab('daily')" data-tab="daily" class="mob-btn snap-center shrink-0 min-w-[62px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Daily SO</span>
+      </button>
+      <button onclick="switchTab('kitchen')" data-tab="kitchen" class="mob-btn snap-center shrink-0 min-w-[62px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Kitchen</span>
+      </button>
+      <button onclick="switchTab('variance')" data-tab="variance" class="mob-btn snap-center shrink-0 min-w-[64px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Variance</span>
+      </button>
+      <button onclick="switchTab('penyusutan')" data-tab="penyusutan" class="mob-btn snap-center shrink-0 min-w-[68px] flex-1 py-1.5 px-1.5 rounded-xl text-gray-500 flex flex-col items-center justify-center gap-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
+        <span class="text-[10px] font-bold leading-none tracking-tight">Penyusut</span>
+      </button>
     </nav>
   </div>
 
@@ -871,7 +960,72 @@ body{background:#fbfaf5}
   .vp-lamp-g { background: radial-gradient(circle at 35% 30%, #86efac, #16a34a 70%, #166534); }
   .vp-lamp-n { background: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0 70%, #94a3b8); }
   .vp-lamp-u { background: radial-gradient(circle at 35% 30%, #ddd6fe, #7c3aed 70%, #4c1d95); }
-  .mob-nav-active { background: #fef2f2; color: #9d2208 !important; font-weight: 800; }
+  .mob-nav-active {
+    background: #fef2f2;
+    color: #9d2208 !important;
+    box-shadow: inset 0 2px 0 0 #9d2208;
+  }
+  .mob-nav-active svg { transform: translateY(-1px) scale(1.06); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Interactive Evidence Viewer */
+  .img-stage {
+    touch-action: none;
+    cursor: grab;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  }
+  .img-stage.img-dragging { cursor: grabbing; }
+  .img-transform { transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1); transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+  .img-stage.img-dragging .img-transform { transition: none !important; }
+
+  /* Fast Premium Motion System (GPU-only, crisp & snappy) */
+  :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+    --dur-fast: 115ms;
+    --dur-med: 190ms;
+  }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  button, a, .press-card {
+    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-med) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  }
+  button:active:not(:disabled), .press-card:active {
+    transform: scale(0.962) translateZ(0);
+  }
+  .press-card:hover { transform: translateY(-2px); }
+  .matrix-wrap { -webkit-overflow-scrolling: touch; }
+
+  @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalCardIn { from { opacity: 0; transform: translateY(10px) scale(0.965); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes tabReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes staggerUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .modal-backdrop:not(.hidden) { animation: modalFadeIn 150ms var(--ease-out) both; }
+  .modal-backdrop:not(.hidden) .modal-card { animation: modalCardIn 195ms var(--ease-spring) both; }
+  .toast:not(.hidden) { animation: toastIn 190ms var(--ease-spring) both; }
+  .tab-enter { animation: tabReveal 190ms var(--ease-out) both; }
+  .stagger-in {
+    animation: staggerUp 215ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stagger-in, .tab-enter, .modal-backdrop:not(.hidden), .modal-backdrop:not(.hidden) .modal-card, .toast:not(.hidden) {
+      animation: none !important;
+    }
+    button:active:not(:disabled), .press-card:active, .press-card:hover, .img-transform {
+      transform: none !important;
+      transition: none !important;
+    }
+  }
 </style>
 <script>
   const SESSION_KEY = 'ja_session';
@@ -894,7 +1048,8 @@ body{background:#fbfaf5}
     hasData: false, activeSO: null, wasteExCache: null,
     autoSyncOn: readAutoSyncPref()
   };
-  let P = {}, O = { store: [], remark: [], prosKat: [], contoh: [] }, dashNotes = [], imgToken = 0;
+  let P = {}, O = { store: [], remark: [], prosKat: [], contoh: [] }, dashNotes = [], imgToken = 0, noteReqToken = 0;
+  const imgView = { zoom: 1, rot: 0, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0, lastTx: 0, lastTy: 0, pinchDist: 0, pinchZoom: 1, lastTap: 0 };
   const dirty = { dashboard: true, tito: true, waste: true, proses: true, daily: true, kitchen: true, variance: true, penyusutan: true };
   let bootPromise = null, autoSyncTimer = null, isSyncingNow = false;
   const TAB_LABELS = { dashboard: 'Dashboard', tito: 'In Tito', waste: 'Waste', proses: 'Proses', daily: 'Daily SO', kitchen: 'Kitchen SO', variance: 'Variance', penyusutan: 'Penyusutan' };
@@ -932,9 +1087,12 @@ body{background:#fbfaf5}
       im.style.display = 'none';
       $('imgWait').classList.add('hidden');
       $('imgErrorMsg').classList.add('hidden');
+      imgResetTransform();
     }
     if (id === 'noteModal') {
+      noteReqToken++;
       state.activeNoteCtx = null;
+      $('noteSyncPill').classList.add('hidden');
       $('noteReplyErr').classList.add('hidden');
       $('noteReplyInput').value = '';
     }
@@ -966,6 +1124,7 @@ body{background:#fbfaf5}
     state.activeNoteCtx = null;
     $('noteModalTitle').textContent = title || 'Informasi';
     $('noteModalMeta').textContent = '';
+    $('noteSyncPill').classList.add('hidden');
     $('noteModalList').classList.add('hidden');
     $('noteModalText').classList.remove('hidden');
     $('noteModalText').textContent = text || '-';
@@ -978,29 +1137,54 @@ body{background:#fbfaf5}
     const listEl = $('noteModalList');
     const clean = String(noteStr || '').trim();
     if (!clean) {
-      listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center">Belum ada komentar. Anda dapat menambahkan penjelasan / balasan di bawah.</div>';
+      listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.</div>';
       return;
     }
     const blocks = clean.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
-    listEl.innerHTML = blocks.map(blk => {
+    listEl.innerHTML = blocks.map((blk, i) => {
+      const st = Math.min(i, 8);
       const m = blk.match(/^\[([^\]]+)\]:\s*([\s\S]*)$/);
       if (m) {
         const isStore = /store/i.test(m[1]);
-        return `<div class="rounded-xl p-3 border ${isStore ? 'bg-emerald-50 border-emerald-200 ml-4' : 'bg-white border-red-200 mr-4'} shadow-sm">
-          <div class="text-[10px] font-bold ${isStore ? 'text-emerald-800' : 'text-red-700'} mb-1">${esc(m[1])}</div>
-          <div class="text-xs text-gray-800 whitespace-pre-line break-words">${esc(m[2])}</div>
+        return `<div style="--i:${st}" class="stagger-in rounded-2xl p-3 border ${isStore ? 'bg-emerald-50 border-emerald-200 ml-5' : 'bg-white border-red-200 mr-5'} shadow-sm">
+          <div class="text-[10px] font-extrabold ${isStore ? 'text-emerald-800' : 'text-red-800'} mb-1">${esc(m[1])}</div>
+          <div class="text-xs sm:text-[13px] text-gray-800 whitespace-pre-line break-words leading-relaxed">${esc(m[2])}</div>
         </div>`;
       }
-      return `<div class="rounded-xl p-3 border bg-white border-red-200 mr-4 shadow-sm">
-        <div class="text-[10px] font-bold text-red-700 mb-1">Catatan Cost Control</div>
-        <div class="text-xs text-gray-800 whitespace-pre-line break-words">${esc(blk)}</div>
+      return `<div style="--i:${st}" class="stagger-in rounded-2xl p-3 border bg-white border-red-200 mr-5 shadow-sm">
+        <div class="text-[10px] font-extrabold text-red-800 mb-1">Catatan Cost Control</div>
+        <div class="text-xs sm:text-[13px] text-gray-800 whitespace-pre-line break-words leading-relaxed">${esc(blk)}</div>
       </div>`;
     }).join('');
     listEl.scrollTop = listEl.scrollHeight;
   }
 
+  function syncNoteIntoState(ctx, note, noteCol) {
+    if (!ctx) return;
+    if (ctx.menu === 'daily' && state.dailyMatrix) {
+      const it = state.dailyMatrix.items.find(x => x.row === ctx.row);
+      if (it) {
+        if (!it.days[ctx.extra.day]) it.days[ctx.extra.day] = {};
+        if (note) it.days[ctx.extra.day].note = note;
+      }
+      markDirty(['dashboard', 'daily']);
+    } else if (ctx.menu === 'kitchen' && state.kitMatrix) {
+      const it = state.kitMatrix.items.find(x => x.row === ctx.row);
+      if (it) {
+        if (!it.days[ctx.extra.day]) it.days[ctx.extra.day] = {};
+        if (note) it.days[ctx.extra.day].note = note;
+      }
+      markDirty(['dashboard', 'kitchen']);
+    } else if (SRC[ctx.menu]) {
+      const r = (state[SRC[ctx.menu][1]] || []).find(x => x.row === ctx.row);
+      if (r && note) { r.note = note; if (noteCol) r.noteCol = noteCol; }
+      markDirty(['dashboard', ctx.menu]);
+    }
+  }
+
   function openNoteThread(ctx) {
     state.activeNoteCtx = ctx;
+    const reqId = ++noteReqToken;
     const menuNames = { tito: 'In Tito', waste: 'Waste', proses: 'Proses', daily: 'Daily SO', kitchen: 'Kitchen SO' };
     $('noteModalTitle').textContent = ctx.status ? ('Komentar — ' + ctx.status) : 'Komentar Cost Control';
     $('noteModalMeta').textContent = [menuNames[ctx.menu] || ctx.menu, ctx.item, ctx.date ? ('Tgl ' + ctx.date) : ''].filter(Boolean).join(' • ');
@@ -1011,8 +1195,37 @@ body{background:#fbfaf5}
     $('noteReplyErr').classList.add('hidden');
     $('noteReplyWrap').classList.remove('hidden');
     $('noteCloseOnlyWrap').classList.add('hidden');
+    $('noteSyncPill').classList.remove('hidden');
     $('noteModal').classList.remove('hidden');
-    setTimeout(() => { $('noteReplyInput').focus(); }, 60);
+
+    // Jangan auto-focus keyboard di HP agar isi komentar langsung terlihat jelas
+    if (window.innerWidth >= 768) {
+      setTimeout(() => { if ($('noteModal') && !$('noteModal').classList.contains('hidden')) $('noteReplyInput').focus(); }, 180);
+    }
+
+    // Ambil komentar terbaru (baik Cell Note maupun Google Sheet Threaded Comment) secara live
+    const extraPayload = Object.assign({}, ctx.extra || {}, { item: ctx.item || '' });
+    run('getRowComments', state.fileId, ctx.menu, ctx.row, extraPayload)
+      .then(res => {
+        if (reqId !== noteReqToken || !state.activeNoteCtx) return;
+        $('noteSyncPill').classList.add('hidden');
+        if (res && res.ok) {
+          const fresh = String(res.note || '').trim();
+          const prev = String(ctx.note || '').trim();
+          if (fresh && fresh !== prev) {
+            ctx.note = fresh;
+            if (res.noteCol) ctx.extra = Object.assign({}, ctx.extra || {}, { noteCol: res.noteCol });
+            renderNoteThread(fresh);
+            syncNoteIntoState(ctx, fresh, res.noteCol);
+            saveSnap();
+          } else if (!prev && !fresh) {
+            renderNoteThread('');
+          }
+        }
+      })
+      .catch(() => {
+        if (reqId === noteReqToken) $('noteSyncPill').classList.add('hidden');
+      });
   }
 
   function openLogNote(menu, rowNum) {
@@ -1108,6 +1321,122 @@ body{background:#fbfaf5}
     return `<div class="inline-flex items-center justify-center">${b}${icon}</div>`;
   }
 
+  /* ---- INTERACTIVE EVIDENCE VIEWER: ROTATE + ZOOM + PAN + PINCH ---- */
+  function applyImgTransform() {
+    const im = $('imgPreviewEl');
+    if (im) im.style.transform = `translate3d(${imgView.tx}px, ${imgView.ty}px, 0) scale(${imgView.zoom}) rotate(${imgView.rot}deg)`;
+    const lbl = $('imgZoomLabel');
+    if (lbl) lbl.textContent = Math.round(imgView.zoom * 100) + '%';
+  }
+  function imgResetTransform() {
+    imgView.zoom = 1; imgView.rot = 0; imgView.tx = 0; imgView.ty = 0;
+    imgView.dragging = false; imgView.pinchDist = 0;
+    const st = $('imgStage'); if (st) st.classList.remove('img-dragging');
+    applyImgTransform();
+  }
+  function imgRotate(deltaDeg) {
+    imgView.rot = (imgView.rot + deltaDeg) % 360;
+    applyImgTransform();
+  }
+  function imgZoomStep(delta) {
+    const next = Math.min(4, Math.max(0.5, +(imgView.zoom + delta).toFixed(2)));
+    imgView.zoom = next;
+    if (next <= 1) { imgView.tx = 0; imgView.ty = 0; }
+    applyImgTransform();
+  }
+  (function initImgGestures() {
+    const stage = $('imgStage');
+    if (!stage) return;
+    stage.addEventListener('wheel', e => {
+      if ($('imgPreviewEl').classList.contains('hidden')) return;
+      e.preventDefault();
+      imgZoomStep(e.deltaY < 0 ? 0.25 : -0.25);
+    }, { passive: false });
+    stage.addEventListener('dblclick', () => {
+      if ($('imgPreviewEl').classList.contains('hidden')) return;
+      if (imgView.zoom > 1.1) { imgView.zoom = 1; imgView.tx = 0; imgView.ty = 0; }
+      else { imgView.zoom = 2.2; }
+      applyImgTransform();
+    });
+    stage.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') return;
+      if ($('imgPreviewEl').classList.contains('hidden') || imgView.zoom <= 1) return;
+      imgView.dragging = true;
+      imgView.startX = e.clientX; imgView.startY = e.clientY;
+      imgView.lastTx = imgView.tx; imgView.lastTy = imgView.ty;
+      stage.classList.add('img-dragging');
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!imgView.dragging || e.pointerType === 'touch') return;
+      imgView.tx = imgView.lastTx + (e.clientX - imgView.startX);
+      imgView.ty = imgView.lastTy + (e.clientY - imgView.startY);
+      applyImgTransform();
+    });
+    const endDrag = () => {
+      if (!imgView.dragging) return;
+      imgView.dragging = false;
+      stage.classList.remove('img-dragging');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    // Sentuhan Android & iOS: cubit (pinch-to-zoom), seret (pan), ketuk 2x (zoom toggle)
+    stage.addEventListener('touchstart', e => {
+      if ($('imgPreviewEl').classList.contains('hidden')) return;
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        imgView.pinchDist = Math.hypot(dx, dy);
+        imgView.pinchZoom = imgView.zoom;
+        imgView.dragging = false;
+        stage.classList.add('img-dragging');
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - imgView.lastTap < 280) {
+          if (imgView.zoom > 1.1) { imgView.zoom = 1; imgView.tx = 0; imgView.ty = 0; }
+          else { imgView.zoom = 2.2; }
+          applyImgTransform();
+          imgView.lastTap = 0;
+          return;
+        }
+        imgView.lastTap = now;
+        if (imgView.zoom > 1) {
+          imgView.dragging = true;
+          imgView.startX = e.touches[0].clientX;
+          imgView.startY = e.touches[0].clientY;
+          imgView.lastTx = imgView.tx;
+          imgView.lastTy = imgView.ty;
+          stage.classList.add('img-dragging');
+        }
+      }
+    }, { passive: true });
+    stage.addEventListener('touchmove', e => {
+      if ($('imgPreviewEl').classList.contains('hidden')) return;
+      if (e.touches.length === 2 && imgView.pinchDist > 0) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        imgView.zoom = Math.min(4, Math.max(0.5, +(imgView.pinchZoom * (dist / imgView.pinchDist)).toFixed(2)));
+        applyImgTransform();
+      } else if (e.touches.length === 1 && imgView.dragging) {
+        e.preventDefault();
+        imgView.tx = imgView.lastTx + (e.touches[0].clientX - imgView.startX);
+        imgView.ty = imgView.lastTy + (e.touches[0].clientY - imgView.startY);
+        applyImgTransform();
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', e => {
+      if (e.touches.length < 2) imgView.pinchDist = 0;
+      if (e.touches.length === 0) {
+        imgView.dragging = false;
+        stage.classList.remove('img-dragging');
+        if (imgView.zoom <= 1) { imgView.tx = 0; imgView.ty = 0; applyImgTransform(); }
+      }
+    });
+  })();
+
   /* ---- PREVIEW BUKTI / EVIDENCE DENGAN LOADING SPINNER ---- */
   function previewEvidence(url) {
     const cleanUrl = String(url || '').trim();
@@ -1117,6 +1446,7 @@ body{background:#fbfaf5}
     const er = $('imgErrorMsg');
     const w = $('imgWait');
 
+    imgResetTransform();
     im.onload = im.onerror = null;
     im.removeAttribute('src');
     im.classList.add('hidden');
@@ -1124,6 +1454,7 @@ body{background:#fbfaf5}
     er.classList.add('hidden');
     w.classList.remove('hidden');
     $('imgFallbackLink').href = cleanUrl;
+    $('imgOpenRawLink').href = cleanUrl;
     $('imgModal').classList.remove('hidden');
 
     const finish = ok => {
@@ -1674,16 +2005,28 @@ body{background:#fbfaf5}
   function switchTab(tab) {
     state.activeTab = tab;
     ['dashboard', 'tito', 'waste', 'proses', 'daily', 'kitchen', 'variance', 'penyusutan'].forEach(t => {
-      $('tab-' + t).classList.toggle('hidden', t !== tab);
+      const sec = $('tab-' + t);
+      if (t === tab) {
+        sec.classList.remove('hidden', 'tab-enter');
+        void sec.offsetWidth;
+        sec.classList.add('tab-enter');
+      } else {
+        sec.classList.add('hidden');
+        sec.classList.remove('tab-enter');
+      }
     });
     document.querySelectorAll('#deskNav button').forEach(b => {
       const isAct = b.dataset.tab === tab;
       const isView = b.dataset.tab === 'variance' || b.dataset.tab === 'penyusutan';
-      b.className = 'w-full flex items-center ' + (isView ? 'justify-between gap-2' : 'gap-3') + ' px-3.5 py-2.5 rounded-xl transition ' +
-        (isAct ? (tab === 'waste' ? 'nav-active-purple' : tab === 'kitchen' ? 'nav-active-orange' : 'nav-active') : 'text-gray-600 hover:bg-gray-100');
+      b.className = 'w-full flex items-center ' + (isView ? 'justify-between gap-2' : 'gap-3') + ' px-3.5 py-2.5 rounded-xl ' +
+        (isAct ? (tab === 'waste' ? 'nav-active-purple shadow-sm' : tab === 'kitchen' ? 'nav-active-orange shadow-sm' : 'nav-active shadow-sm') : 'text-gray-600 hover:bg-gray-100');
     });
     document.querySelectorAll('#mobNav button').forEach(b => {
-      b.classList.toggle('mob-nav-active', b.dataset.tab === tab);
+      const isAct = b.dataset.tab === tab;
+      b.classList.toggle('mob-nav-active', isAct);
+      if (isAct && window.innerWidth < 768) {
+        try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+      }
     });
     const titles = {
       dashboard: [`Selamat datang, Tim ${state.storeName}`, 'Pantau status To Be Confirm dari seluruh menu.'],
@@ -1697,6 +2040,8 @@ body{background:#fbfaf5}
     };
     $('pageTitle').textContent = titles[tab][0];
     $('pageSub').textContent = titles[tab][1];
+    const mp = $('mobStorePill');
+    if (mp) mp.textContent = [state.storeName, state.monthName].filter(Boolean).join(' • ');
     updateRefreshBtnLabel();
 
     if (tab === 'variance' || tab === 'penyusutan') {
@@ -1812,10 +2157,10 @@ body{background:#fbfaf5}
     $('dashTotalConfirm').className = 'text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ' + (totalC ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700');
 
     $('dashTableBody').innerHTML = dashNotes.length ? dashNotes.map((n, i) => `
-      <tr onclick="goNote(${i})" class="cursor-pointer hover:bg-amber-50 transition">
+      <tr onclick="goNote(${i})" ${i < 12 ? `style="--i:${i}" class="stagger-in cursor-pointer hover:bg-amber-50 transition"` : 'class="cursor-pointer hover:bg-amber-50 transition"'}>
         <td class="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">${esc(n.menuLabel)}</td>
         <td class="px-4 py-3 font-medium text-gray-900">${esc(n.item)}</td>
-        <td class="px-4 py-3 text-center whitespace-nowrap font-semibold">Tanggal ${esc(n.date)}</td>
+        <td class="px-4 py-3 text-center whitespace-nowrap font-semibold tabular-nums">Tanggal ${esc(n.date)}</td>
         <td class="px-4 py-3">
           <div class="inline-flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">To Be Confirm</span>
@@ -2019,13 +2364,13 @@ body{background:#fbfaf5}
       return true;
     });
 
-    $('titoBody').innerHTML = list.length ? list.map(r => `
-      <tr data-row="${r.row}" class="hover:bg-gray-50">
-        <td class="px-3 py-2.5 text-center font-bold bg-white">${esc(r.date)}</td>
+    $('titoBody').innerHTML = list.length ? list.map((r, i) => `
+      <tr data-row="${r.row}" ${i < 12 ? `style="--i:${i}" class="stagger-in hover:bg-gray-50"` : 'class="hover:bg-gray-50"'}>
+        <td class="px-3 py-2.5 text-center font-bold bg-white tabular-nums">${esc(r.date)}</td>
         <td class="px-3 py-2.5 font-semibold whitespace-nowrap">${esc(r.kategori)}</td>
         <td class="px-3 py-2.5">${esc(r.store)}</td>
         <td class="px-3 py-2.5">${esc(r.item)}</td>
-        <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
+        <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
         <td class="px-3 py-2.5 text-center">${evidenceBtn(r.link, 1)}</td>
         <td class="px-3 py-2.5 text-center">${indBadge(r.indicator, r.note, 'tito', r.row)}</td>
         <td class="px-3 py-2.5 text-center space-x-2 whitespace-nowrap">
@@ -2133,12 +2478,12 @@ body{background:#fbfaf5}
       return true;
     });
 
-    $('wasteBody').innerHTML = list.length ? list.map(r => `
-      <tr data-row="${r.row}" class="hover:bg-gray-50">
-        <td class="px-3 py-2.5 text-center font-bold bg-white">${esc(r.date)}</td>
+    $('wasteBody').innerHTML = list.length ? list.map((r, i) => `
+      <tr data-row="${r.row}" ${i < 12 ? `style="--i:${i}" class="stagger-in hover:bg-gray-50"` : 'class="hover:bg-gray-50"'}>
+        <td class="px-3 py-2.5 text-center font-bold bg-white tabular-nums">${esc(r.date)}</td>
         <td class="px-3 py-2.5 font-semibold">${esc(r.kategori)}</td>
         <td class="px-3 py-2.5">${esc(r.item)}</td>
-        <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
+        <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">${fmtNum(r.qty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
         <td class="px-3 py-2.5 text-xs">${esc(r.remark)}</td>
         <td class="px-3 py-2.5 text-center">${evidenceBtn(r.evidence, 1)}</td>
         <td class="px-3 py-2.5 text-center">${indBadge(r.indicator, r.note, 'waste', r.row)}</td>
@@ -2231,13 +2576,13 @@ body{background:#fbfaf5}
       return true;
     });
 
-    $('prosBody').innerHTML = list.length ? list.map(r => `
-      <tr data-row="${r.row}" class="hover:bg-gray-50">
-        <td class="px-3 py-2.5 text-center font-bold bg-white">${esc(r.date)}</td>
+    $('prosBody').innerHTML = list.length ? list.map((r, i) => `
+      <tr data-row="${r.row}" ${i < 12 ? `style="--i:${i}" class="stagger-in hover:bg-gray-50"` : 'class="hover:bg-gray-50"'}>
+        <td class="px-3 py-2.5 text-center font-bold bg-white tabular-nums">${esc(r.date)}</td>
         <td class="px-3 py-2.5 font-semibold">${esc(r.kategori)}</td>
         <td class="px-3 py-2.5">${esc(r.item)}</td>
-        <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtNum(r.processQty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
-        <td class="px-3 py-2.5 text-right font-semibold text-emerald-800 whitespace-nowrap">${fmtNum(r.hasilQty)} <span class="text-xs text-gray-500">${esc(r.uomHasil)}</span></td>
+        <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">${fmtNum(r.processQty)} <span class="text-xs text-gray-500">${esc(r.uom)}</span></td>
+        <td class="px-3 py-2.5 text-right font-semibold text-emerald-800 whitespace-nowrap tabular-nums">${fmtNum(r.hasilQty)} <span class="text-xs text-gray-500">${esc(r.uomHasil)}</span></td>
         <td class="px-3 py-2.5 text-center">${indBadge(r.indicator, r.note, 'proses', r.row)}</td>
         <td class="px-3 py-2.5 text-center space-x-2 whitespace-nowrap">
           <button onclick="openProsModal(${r.row})" class="text-blue-600 text-xs font-bold hover:underline">Edit</button>
@@ -2312,6 +2657,7 @@ body{background:#fbfaf5}
   function zoomExampleImg(src) {
     const t = ++imgToken;
     const im = $('imgPreviewEl'), er = $('imgErrorMsg'), w = $('imgWait');
+    imgResetTransform();
     im.onload = im.onerror = null;
     im.removeAttribute('src');
     im.style.display = 'none';
@@ -2319,6 +2665,7 @@ body{background:#fbfaf5}
     er.classList.add('hidden');
     w.classList.remove('hidden');
     $('imgFallbackLink').href = src;
+    $('imgOpenRawLink').href = src;
     $('imgModal').classList.remove('hidden');
     im.onload = () => {
       if (t !== imgToken) return;
@@ -2711,21 +3058,21 @@ body{background:#fbfaf5}
       });
     });
     kpiEl.innerHTML = `
-      <div class="bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+      <div style="--i:0" class="stagger-in bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <span class="text-[11px] font-bold text-gray-500 uppercase">Item</span>
-        <span class="text-lg font-extrabold text-gray-900">${items.length}</span>
+        <span class="text-lg font-extrabold text-gray-900 tabular-nums">${items.length}</span>
       </div>
-      <div class="bg-white border border-red-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+      <div style="--i:1" class="stagger-in bg-white border border-red-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-700 uppercase"><span class="vp-lamp-dot vp-lamp-r"></span>Merah</span>
-        <span class="text-lg font-extrabold text-red-700">${cntR}</span>
+        <span class="text-lg font-extrabold text-red-700 tabular-nums">${cntR}</span>
       </div>
-      <div class="bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+      <div style="--i:2" class="stagger-in bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 uppercase"><span class="vp-lamp-dot vp-lamp-y"></span>Kuning</span>
-        <span class="text-lg font-extrabold text-amber-700">${cntY}</span>
+        <span class="text-lg font-extrabold text-amber-700 tabular-nums">${cntY}</span>
       </div>
-      <div class="bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
+      <div style="--i:3" class="stagger-in bg-white border border-emerald-200 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 uppercase"><span class="vp-lamp-dot vp-lamp-g"></span>Hijau</span>
-        <span class="text-lg font-extrabold text-emerald-700">${cntG}</span>
+        <span class="text-lg font-extrabold text-emerald-700 tabular-nums">${cntG}</span>
       </div>`;
 
     if (!items.length || !days.length) {
