@@ -890,7 +890,7 @@ function readAllLogRows_(ss, candidates, colCount, indicatorIdx, mergeProofColId
   }
 
   // Ambil Drive Threaded Comments (jika ada & diizinkan) agar komentar bubble Sheet ikut terbaca
-  const driveByRow = getDriveCommentsByRow_(ss, sh, false);
+  const driveByRow = {}; // komentar dibaca saat tombol "i" diklik (getRowComments), agar muat data ringan
 
   const result = [];
   for (let i = 0; i < vals.length; i++) {
@@ -1291,109 +1291,130 @@ function getDriveCommentsByRow_(ss, sh, forceFresh) {
 function getRowComments(fileId, sheetType, rowNum, extra) {
   const ss = openStoreSS_(fileId);
   const map = {
-    tito: { names: ['In, TITO', 'In TITO'], defCol: 8, scanCols: 10 },
-    proses: { names: ['Process - Management', 'Process Management'], defCol: 8, scanCols: 10 },
-    waste: { names: ['Waste - Management', 'Waste Management'], defCol: 7, scanCols: 10 },
+    tito: { names: ['In, TITO', 'In TITO'], defCol: 8 },
+    proses: { names: ['Process - Management', 'Process Management'], defCol: 8 },
+    waste: { names: ['Waste - Management', 'Waste Management'], defCol: 7 },
     daily: { names: ['Daily - SO', 'Daily SO'], defCol: 11 },
     kitchen: { names: ['Kitchen Supplies - SO', 'Kitchen SO'], defCol: 8 }
   };
   const cfg = map[sheetType];
-  if (!cfg) return { ok: false, note: '', noteCol: 0 };
-  const sh = findSheetByNames_(ss, cfg.names);
-  if (!sh) return { ok: false, note: '', noteCol: 0 };
-
+  const sh = cfg ? findSheetByNames_(ss, cfg.names) : null;
   const r = parseInt(rowNum, 10);
-  if (!r || r < 2) return { ok: false, note: '', noteCol: 0 };
+  if (!sh || !r || r < 2) return { ok: false, note: '', noteCol: 0 };
 
-  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
-  const found = [];
-  let noteCol = cfg.defCol;
-  let foundFirst = false;
-
-  const pushUnique_ = txt => {
-    const t = String(txt || '').trim();
-    if (t && !found.includes(t)) found.push(t);
-  };
-
-  let targetColMin = 1, targetColMax = sh.getLastColumn();
-  if (sheetType === 'daily') {
+  // Hanya baca kolom milik tombol "i"
+  let cols, labels = ['', '', ''];
+  if (sheetType === 'daily' || sheetType === 'kitchen') {
     const day = parseInt(extra && extra.day, 10) || 1;
-    const baseCol = 11 + (day - 1) * 3;
-    targetColMin = baseCol;
-    targetColMax = baseCol + 2;
-    const nArr = sh.getRange(r, baseCol, 1, 3).getNotes()[0];
-    if (String(nArr[0] || '').trim()) { pushUnique_('Utuh: ' + String(nArr[0]).trim()); noteCol = baseCol; foundFirst = true; }
-    if (String(nArr[1] || '').trim()) { pushUnique_('Potong: ' + String(nArr[1]).trim()); if (!foundFirst) noteCol = baseCol + 1; foundFirst = true; }
-    if (String(nArr[2] || '').trim()) { pushUnique_(String(nArr[2]).trim()); if (!foundFirst) noteCol = baseCol + 2; }
-  } else if (sheetType === 'kitchen') {
-    const day = parseInt(extra && extra.day, 10) || 1;
-    const baseCol = 8 + (day - 1) * 3;
-    targetColMin = baseCol;
-    targetColMax = baseCol + 2;
-    const nArr = sh.getRange(r, baseCol, 1, 3).getNotes()[0];
-    for (let c = 0; c < nArr.length; c++) {
-      if (String(nArr[c] || '').trim()) {
-        pushUnique_(nArr[c]);
-        if (!foundFirst) { noteCol = baseCol + c; foundFirst = true; }
-      }
-    }
+    const base = cfg.defCol + (day - 1) * 3;
+    cols = [base, base + 1, base + 2];
+    if (sheetType === 'daily') labels = ['Utuh: ', 'Potong: ', ''];
   } else {
-    const maxScan = Math.min(sh.getLastColumn() || cfg.scanCols, cfg.scanCols);
-    targetColMax = maxScan;
-    const rowNotes = sh.getRange(r, 1, 1, Math.max(cfg.defCol, maxScan)).getNotes()[0];
-    for (let c = 0; c < rowNotes.length; c++) {
-      let nt = String(rowNotes[c] || '').trim();
-      if (!nt) {
-        try {
-          const cell = sh.getRange(r, c + 1);
-          if (cell.isPartOfMerge()) {
-            const mrs = cell.getMergedRanges();
-            if (mrs && mrs.length) nt = String(mrs[0].getCell(1, 1).getNote() || '').trim();
-          }
-        } catch (e) {}
-      }
-      if (nt) {
-        pushUnique_(nt);
-        if (!foundFirst) { noteCol = c + 1; foundFirst = true; }
-      }
-    }
+    cols = [cfg.defCol];
+    const nc = parseInt(extra && extra.noteCol, 10);
+    if (nc >= 1 && nc !== cfg.defCol) cols.push(nc);
   }
+  cols = cols.filter(c => c <= sh.getMaxColumns());
 
-  // Ambil juga Drive Threaded Comments terbaru untuk baris & kolom yang cocok
+  const cells = cols.map(c => {
+    let cell = sh.getRange(r, c);
+    if (cell.isPartOfMerge()) cell = cell.getMergedRanges()[0].getCell(1, 1);
+    return { a1: cell.getA1Notation(), col: c, note: String(cell.getNote() || '').trim() };
+  });
+
+  const xc = getXlsxComments_(fileId, sh.getName());
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+  const notes = [], comments = [];
+  let noteCol = 0;
+
+  cells.forEach((cell, i) => {
+    const parsed = parseXlsxComment_(xc.map[cell.a1], tz);
+    if (cell.note) notes.push(labels[i] + cell.note);
+    parsed.blocks.forEach(b => { if (comments.indexOf(b) === -1) comments.push(b); });
+    // Teks polos dari ekspor = salinan note; dipakai hanya jika note live kosong
+    if (!cell.note && parsed.plain) comments.push(labels[i] + parsed.plain);
+    if (!noteCol && (cell.note || parsed.blocks.length || parsed.plain)) noteCol = cell.col;
+  });
+
+  const commentText = comments.join('\n\n');
+  return {
+    ok: true,
+    note: [commentText].concat(notes).filter(Boolean).join('\n\n'),
+    comments: commentText,
+    noteCol: noteCol || cfg.defCol,
+    warn: xc.error
+  };
+}
+
+/* Komentar Sheet (thread) hanya bisa dipetakan akurat ke sel lewat ekspor XLSX; di-cache 2 menit */
+function getXlsxComments_(fileId, sheetName) {
+  const cache = CacheService.getUserCache();
+  const keyOf = n => 'ja_xc_' + fileId + '_' + n;
   try {
-    const sheetId = String(sh.getSheetId());
-    const dComments = fetchDriveCommentsRaw_(fileId, true);
-    const rowTextSet = new Set();
-    const itemLow = (extra && extra.item) ? String(extra.item).trim().toLowerCase() : '';
-    if (itemLow.length >= 3) rowTextSet.add(itemLow);
-    const skipGeneric = { 'to be confirm': 1, 'clear': 1, 'transfer in': 1, 'transfer out': 1, 'spoilage': 1, 'compliment': 1 };
-    try {
-      const rv = sh.getRange(r, 1, 1, Math.min(sh.getLastColumn() || 10, 10)).getDisplayValues()[0];
-      rv.forEach(x => {
-        const s = String(x || '').trim().toLowerCase();
-        if (s && s.length >= 12 && !skipGeneric[s]) rowTextSet.add(s);
-      });
-    } catch (e) {}
-
-    dComments.forEach(c => {
-      const a = parseSheetCommentAnchor_(c.anchor);
-      if (a && a.row) {
-        if (a.sheetId && a.sheetId !== sheetId) return;
-        if (a.row !== r) return;
-        if (a.col && (a.col < targetColMin || a.col > targetColMax)) return;
-        formatDriveCommentBlocks_(c, tz).forEach(pushUnique_);
-        return;
-      }
-      // Fallback jika Google Sheets menyimpan anchor sebagai ID internal (bukan A1)
-      if (a && a.sheetId && a.sheetId !== sheetId) return;
-      const quoted = String((c.quotedFileContent && c.quotedFileContent.value) || '').trim().toLowerCase();
-      if (quoted && !skipGeneric[quoted] && rowTextSet.has(quoted)) {
-        formatDriveCommentBlocks_(c, tz).forEach(pushUnique_);
-      }
-    });
+    const c = cache.get(keyOf(sheetName));
+    if (c) return { map: JSON.parse(c), error: '' };
   } catch (e) {}
+  try {
+    const fetched = fetchSpreadsheetXlsxBlob_(fileId);
+    if (!fetched.ok) return { map: {}, error: fetched.error };
+    const files = {};
+    unzipXlsxBlob_(fetched.blob).forEach(b => { files[String(b.getName()).replace(/^\/+/, '')] = b; });
+    const xml = p => files[p] ? files[p].getDataAsString('UTF-8') : '';
+    const attr = (tag, name) => { const m = tag.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"')); return m ? m[1] : ''; };
+    const rels = p => (xml(p).match(/<(?:\w+:)?Relationship\b[^>]*>/g) || [])
+      .map(t => ({ id: attr(t, 'Id'), type: attr(t, 'Type'), target: attr(t, 'Target') }));
+    const resolve = t => t.charAt(0) === '/' ? t.slice(1) : 'xl/' + t.replace(/^(\.\.\/)+/, '');
 
-  return { ok: true, note: found.join('\n\n'), noteCol: noteCol };
+    const wbRels = rels('xl/_rels/workbook.xml.rels');
+    let result = {};
+    (xml('xl/workbook.xml').match(/<(?:\w+:)?sheet\b[^>]*>/g) || []).forEach(tag => {
+      const name = decodeXml_(attr(tag, 'name'));
+      const rel = wbRels.filter(x => x.id === attr(tag, 'r:id'))[0];
+      if (!rel) return;
+      const path = resolve(rel.target);
+      const cRel = rels(path.replace(/([^\/]+)$/, '_rels/$1.rels')).filter(x => /\/comments$/.test(x.type))[0];
+      const out = {};
+      if (cRel) {
+        const re = /<(?:\w+:)?comment\b[^>]*?\bref="([A-Z]+\d+)"[^>]*>([\s\S]*?)<\/(?:\w+:)?comment>/g;
+        const body = xml(resolve(cRel.target));
+        let m;
+        while ((m = re.exec(body)) !== null) {
+          const parts = m[2].match(/<(?:\w+:)?t(?:\s[^>]*)?>[\s\S]*?<\/(?:\w+:)?t>/g) || [];
+          out[m[1]] = decodeXml_(parts.map(t => t.replace(/<[^>]+>/g, '')).join(''));
+        }
+      }
+      if (name === sheetName) result = out;
+      try { cache.put(keyOf(name), JSON.stringify(out), 120); } catch (e) {}
+    });
+    return { map: result, error: '' };
+  } catch (e) {
+    return { map: {}, error: String(e.message || e) };
+  }
+}
+
+function decodeXml_(s) {
+  return String(s || '')
+    .replace(/_x000D_/g, '')
+    .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
+    .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+/* Format ekspor Google: "======" lalu "ID#..", "Nama (tanggal jam)", isi; balasan dipisah "------" */
+function parseXlsxComment_(raw, tz) {
+  const text = String(raw || '').replace(/\r/g, '').trim();
+  if (!text) return { blocks: [], plain: '' };
+  if (!/^ID#/m.test(text)) return { blocks: [], plain: text };
+  const blocks = [];
+  text.split(/^(?:======|------)[ \t]*$/m).forEach(part => {
+    const lines = part.trim().split('\n').filter(l => !/^ID#/.test(l));
+    if (!lines.length || !lines[0]) return;
+    const h = lines[0].match(/^(.*?)\s*\((\d{4})-(\d{2})-(\d{2})[^)]*\)\s*$/);
+    const body = (h ? lines.slice(1) : lines).join('\n').replace(/\n{2,}/g, '\n').trim();
+    if (body) blocks.push('[' + (h ? h[4] + '/' + h[3] + ' - ' + h[1] : 'Komentar') + ']: ' + body);
+  });
+  return { blocks: blocks, plain: '' };
 }
 
 function deleteLogRow(fileId, sheetType, rowNum) {

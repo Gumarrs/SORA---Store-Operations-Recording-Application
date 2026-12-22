@@ -160,7 +160,6 @@ body{background:#fbfaf5}
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button onclick="openWasteExamples(true)" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold transition" title="Muat ulang dari Sheet">↻</button>
-          <a id="wasteExSheetLink" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-lg bg-white text-red-900 hover:bg-red-50 text-xs font-bold transition">Buka di Sheet ↗</a>
           <button onclick="closeModal('wasteExampleModal')" class="w-8 h-8 rounded-full hover:bg-white/20 font-bold text-xl leading-none">&times;</button>
         </div>
       </div>
@@ -1133,11 +1132,11 @@ body{background:#fbfaf5}
     $('noteModal').classList.remove('hidden');
   }
 
-  function renderNoteThread(noteStr) {
+  function renderNoteThread(noteStr, emptyMsg) {
     const listEl = $('noteModalList');
     const clean = String(noteStr || '').trim();
     if (!clean) {
-      listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.</div>';
+      listEl.innerHTML = '<div class="text-xs text-gray-500 bg-white border border-dashed border-gray-300 rounded-xl p-4 text-center leading-relaxed">' + (emptyMsg || 'Belum ada komentar pada baris ini.<br>Anda dapat menambahkan penjelasan / balasan di bawah.') + '</div>';
       return;
     }
     const blocks = clean.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
@@ -1190,7 +1189,7 @@ body{background:#fbfaf5}
     $('noteModalMeta').textContent = [menuNames[ctx.menu] || ctx.menu, ctx.item, ctx.date ? ('Tgl ' + ctx.date) : ''].filter(Boolean).join(' • ');
     $('noteModalText').classList.add('hidden');
     $('noteModalList').classList.remove('hidden');
-    renderNoteThread(ctx.note);
+    renderNoteThread(ctx.note, 'Memuat komentar...');
     $('noteReplyInput').value = '';
     $('noteReplyErr').classList.add('hidden');
     $('noteReplyWrap').classList.remove('hidden');
@@ -1210,6 +1209,7 @@ body{background:#fbfaf5}
         if (reqId !== noteReqToken || !state.activeNoteCtx) return;
         $('noteSyncPill').classList.add('hidden');
         if (res && res.ok) {
+          ctx.comments = res.comments || '';
           const fresh = String(res.note || '').trim();
           const prev = String(ctx.note || '').trim();
           if (fresh && fresh !== prev) {
@@ -1219,12 +1219,17 @@ body{background:#fbfaf5}
             syncNoteIntoState(ctx, fresh, res.noteCol);
             saveSnap();
           } else if (!prev && !fresh) {
-            renderNoteThread('');
+            renderNoteThread('', res.warn ? 'Komentar gagal dimuat. Tutup lalu buka lagi.' : '');
           }
+          if (res.warn) toast('Komentar Sheet gagal dibaca: ' + res.warn, true);
+        } else if (!ctx.note) {
+          renderNoteThread('', 'Komentar gagal dimuat.');
         }
       })
       .catch(() => {
-        if (reqId === noteReqToken) $('noteSyncPill').classList.add('hidden');
+        if (reqId !== noteReqToken) return;
+        $('noteSyncPill').classList.add('hidden');
+        if (!ctx.note) renderNoteThread('', 'Komentar gagal dimuat. Tutup lalu buka lagi.');
       });
   }
 
@@ -1267,6 +1272,7 @@ body{background:#fbfaf5}
     state.isSaving = true;
     try {
       const res = await run('replyToNote', state.fileId, ctx.menu, ctx.row, ctx.extra || {}, reply, state.storeName);
+      if (ctx.comments) res.note = [ctx.comments, res.note].filter(Boolean).join('\n\n');
       ctx.note = res.note;
       // Update state lokal langsung agar langsung tampil tanpa reload penuh
       if (ctx.menu === 'daily' && state.dailyMatrix) {
@@ -1742,6 +1748,10 @@ body{background:#fbfaf5}
     if (!silent && !state.hasData) showLoader(true);
     setSyncing(true);
 
+    // Log & matriks diminta bersamaan agar tidak saling menunggu
+    const matricesReq = run('getMatricesBootstrap', id, !!forceRefresh);
+    matricesReq.catch(() => {});
+
     bootPromise = run('getLogsBootstrap', id, !!forceRefresh)
       .then(p1 => {
         if (id !== state.fileId) return null;
@@ -1751,7 +1761,7 @@ body{background:#fbfaf5}
         renderActiveTab(true);
         showLoader(false); // Langsung buka layar tanpa menunggu matriks SO besar!
         setLastSyncNow();
-        return run('getMatricesBootstrap', id, !!forceRefresh);
+        return matricesReq;
       })
       .then(p2 => {
         if (!p2 || id !== state.fileId) return;
@@ -2683,18 +2693,10 @@ body{background:#fbfaf5}
 
   function renderWasteExamples(res) {
     const body = $('wasteExBody');
-    const link = $('wasteExSheetLink');
-    if (res && res.sheetUrl) {
-      link.href = res.sheetUrl;
-      link.classList.remove('hidden');
-    } else {
-      link.classList.add('hidden');
-    }
     const blocks = (res && res.blocks) || [];
     if (!blocks.length) {
       body.innerHTML = `<div class="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3">
         <p class="text-sm font-bold text-gray-700">Isi Kolom K pada sheet Waste - Management belum terbaca atau kosong.</p>
-        ${res && res.sheetUrl ? `<a href="${esc(res.sheetUrl)}" target="_blank" rel="noopener" class="inline-block px-4 py-2 rounded-xl bg-red-800 text-white text-xs font-bold">Buka Kolom K di Google Sheet ↗</a>` : ''}
       </div>`;
       return;
     }
@@ -2721,7 +2723,7 @@ body{background:#fbfaf5}
     html += '</div>';
     if (!res.hasImages) {
       const reasonHtml = res.debugReason ? `<div class="mt-1 text-[11px] text-amber-700/90">Info: ${esc(res.debugReason)}</div>` : '';
-      html += `<div class="max-w-3xl mx-auto text-center text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Gambar Kolom K belum dapat diekstrak otomatis. Klik <b>"Buka di Sheet ↗"</b> di kanan atas untuk melihat foto asli Kolom K.${reasonHtml}</div>`;
+      html += `<div class="max-w-3xl mx-auto text-center text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Gambar Kolom K belum dapat diekstrak otomatis. Hubungi Cost Control bila contoh foto tidak tampil.${reasonHtml}</div>`;
     }
     body.innerHTML = html;
   }
