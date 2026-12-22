@@ -1456,7 +1456,53 @@ function getOptions(fileId, forceRefresh) {
   return readOptions_(openStoreSS_(fileId), fileId, forceRefresh);
 }
 
-/* Lazy-load isi asli Kolom K (header, gambar embed/over-grid, =IMAGE, dan NOTE) dari Waste - Management */
+/* Helper: unzip XLSX blob secara aman di Apps Script (wajib content-type application/zip) */
+function unzipXlsxBlob_(rawBlob) {
+  const bytes = rawBlob.getBytes();
+  try {
+    return Utilities.unzip(Utilities.newBlob(bytes, 'application/zip', 'export.zip'));
+  } catch (e1) {
+    const copy = rawBlob.copyBlob();
+    copy.setContentType('application/zip');
+    return Utilities.unzip(copy);
+  }
+}
+
+/* Helper: ambil blob XLSX dari Google Sheets (dual endpoint fallback) */
+function fetchSpreadsheetXlsxBlob_(fileId) {
+  const token = ScriptApp.getOAuthToken();
+  const urls = [
+    'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(fileId) + '/export?format=xlsx',
+    'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '/export?mimeType=application%2Fvnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  ];
+  const errs = [];
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const resp = UrlFetchApp.fetch(urls[i], {
+        headers: { Authorization: 'Bearer ' + token },
+        muteHttpExceptions: true,
+        followRedirects: true
+      });
+      const code = resp.getResponseCode();
+      if (code === 200) {
+        const blob = resp.getBlob();
+        const bytes = blob.getBytes();
+        // Pastikan benar-benar file ZIP/XLSX (magic bytes "PK")
+        if (bytes && bytes.length > 100 && bytes[0] === 80 && bytes[1] === 75) {
+          return { ok: true, blob: blob, error: '' };
+        }
+        errs.push('HTTP 200 tapi bukan XLSX (len=' + (bytes ? bytes.length : 0) + ')');
+      } else {
+        errs.push('HTTP ' + code);
+      }
+    } catch (e) {
+      errs.push(String(e && e.message ? e.message : e).slice(0, 80));
+    }
+  }
+  return { ok: false, blob: null, error: errs.join(' | ') };
+}
+
+/* Lazy-load isi asli Kolom K (header, gambar floating/over-grid, in-cell/richData, =IMAGE, dan NOTE) dari Waste - Management */
 function getWasteExamples(fileId) {
   const ss = openStoreSS_(fileId);
   const sh = findSheetByNames_(ss, ['Waste - Management', 'Waste Management']);
@@ -1466,7 +1512,8 @@ function getWasteExamples(fileId) {
   const sheetUrl = 'https://docs.google.com/spreadsheets/d/' + fileId + '/edit#gid=' + sh.getSheetId() + '&range=K1';
   const blocks = [];
   const lastRow = Math.max(1, sh.getLastRow());
-  const readRows = Math.min(Math.max(lastRow, 60), sh.getMaxRows());
+  const readRows = Math.min(Math.max(lastRow, 80), sh.getMaxRows());
+  const debugNotes = [];
 
   // 1. Baca teks, formula =IMAGE(), dan CellImage di Kolom K (kolom 11)
   const rngK = sh.getRange(1, 11, readRows, 1);
@@ -1474,8 +1521,23 @@ function getWasteExamples(fileId) {
   const rawVals = rngK.getValues();
   const formulas = rngK.getFormulas();
 
-  // Propagasi jika ada header/note yang di-merge secara vertikal/horizontal di kolom K
-  const imgUrlRows = {};
+  const imgSeenKeys = {};
+  const addImgBlock_ = (rowNum, col0, colOff, rowOff, src, rawUrl) => {
+    if (!src) return;
+    const key = rowNum + '|' + (col0 || 0) + '|' + Math.round((colOff || 0) / 50000) + '|' + Math.round((rowOff || 0) / 50000) + '|' + String(src).slice(0, 48);
+    if (imgSeenKeys[key]) return;
+    imgSeenKeys[key] = true;
+    blocks.push({
+      type: 'image',
+      row: rowNum,
+      col0: col0 !== undefined ? col0 : 10,
+      colOff: colOff || 0,
+      rowOff: rowOff || 0,
+      src: src,
+      rawUrl: rawUrl || ''
+    });
+  };
+
   for (let i = 0; i < readRows; i++) {
     const rowNum = i + 1;
     const text = String(dispVals[i][0] || '').trim();
@@ -1485,8 +1547,7 @@ function getWasteExamples(fileId) {
     const fm = formula.match(/IMAGE\(\s*"([^"]+)"/i);
     if (fm && fm[1]) {
       const dataUrl = getImageData(fm[1]) || fm[1];
-      blocks.push({ type: 'image', row: rowNum, colOff: 0, src: dataUrl, rawUrl: fm[1] });
-      imgUrlRows[rowNum] = true;
+      addImgBlock_(rowNum, 10, 0, 0, dataUrl, fm[1]);
       continue;
     }
 
@@ -1495,42 +1556,77 @@ function getWasteExamples(fileId) {
         const u = (typeof rv.getUrl === 'function' && rv.getUrl()) || (typeof rv.getContentUrl === 'function' && rv.getContentUrl()) || '';
         if (u) {
           const dataUrl = getImageData(u) || u;
-          blocks.push({ type: 'image', row: rowNum, colOff: 0, src: dataUrl, rawUrl: u });
-          imgUrlRows[rowNum] = true;
+          addImgBlock_(rowNum, 10, 0, 0, dataUrl, u);
           continue;
         }
       } catch (e) {}
     }
 
     if (text && text !== 'CellImage') {
-      const isHeader = /EVIDENCE|CONTOH|VALID|INVALID/i.test(text) && text.length <= 60;
+      const isHeader = /EVIDENCE|CONTOH|VALID|INVALID/i.test(text) && text.length <= 80;
       const isNote = /^NOTE\s*:/i.test(text);
       blocks.push({
         type: isHeader ? 'header' : (isNote ? 'note' : 'text'),
         row: rowNum,
+        col0: 10,
         colOff: 0,
+        rowOff: 0,
         text: text
       });
     }
   }
 
-  // 2. Ekstrak gambar embed/floating di Kolom K dari ekspor XLSX (built-in Utilities.unzip)
+  // 1b. Cek OverGridImage langsung via SpreadsheetApp (untuk gambar floating yg bersumber dari URL)
+  try {
+    const overImgs = sh.getImages();
+    overImgs.forEach(img => {
+      try {
+        const anc = img.getAnchorCell();
+        if (!anc) return;
+        const c = anc.getColumn(); // 1-based, K = 11
+        if (c < 10 || c > 12) return;
+        const r = anc.getRow();
+        let u = '';
+        try { u = img.getUrl() || ''; } catch (e) {}
+        if (u) {
+          const xOff = typeof img.getAnchorCellXOffset === 'function' ? img.getAnchorCellXOffset() : 0;
+          const yOff = typeof img.getAnchorCellYOffset === 'function' ? img.getAnchorCellYOffset() : 0;
+          const dataUrl = getImageData(u) || u;
+          addImgBlock_(r, c - 1, xOff * 9525, yOff * 9525, dataUrl, u);
+        }
+      } catch (e) {}
+    });
+  } catch (e) {}
+
+  // 2. Ekstrak gambar floating (drawings) & in-cell (richData) Kolom K dari ekspor XLSX
   let extractedFromXlsx = 0;
   try {
-    const exportUrl = 'https://docs.google.com/spreadsheets/d/' + fileId + '/export?format=xlsx';
-    const resp = UrlFetchApp.fetch(exportUrl, {
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      muteHttpExceptions: true,
-      followRedirects: true
-    });
-    if (resp.getResponseCode() === 200) {
-      const entries = Utilities.unzip(resp.getBlob());
+    const fetched = fetchSpreadsheetXlsxBlob_(fileId);
+    if (!fetched.ok) {
+      debugNotes.push('Export XLSX gagal: ' + fetched.error);
+    } else {
+      const entries = unzipXlsxBlob_(fetched.blob);
       const fileMap = {};
-      entries.forEach(b => { fileMap[b.getName().replace(/^\/+/, '')] = b; });
+      const fileMapLower = {};
+      entries.forEach(b => {
+        const k = String(b.getName() || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        fileMap[k] = b;
+        fileMapLower[k.toLowerCase()] = b;
+      });
 
-      const getXml_ = p => fileMap[p] ? fileMap[p].getDataAsString('UTF-8') : '';
+      const getBlob_ = p => {
+        const k = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        return fileMap[k] || fileMapLower[k.toLowerCase()] || null;
+      };
+      const getXml_ = p => {
+        const b = getBlob_(p);
+        return b ? b.getDataAsString('UTF-8') : '';
+      };
       const normPath_ = (base, rel) => {
-        const parts = base.split('/').slice(0, -1).concat(String(rel || '').split('/'));
+        const r = String(rel || '').replace(/\\/g, '/').trim();
+        if (!r) return '';
+        if (r.startsWith('/')) return r.replace(/^\/+/, '').replace(/\/+/g, '/');
+        const parts = String(base || '').replace(/\\/g, '/').split('/').slice(0, -1).concat(r.split('/'));
         const out = [];
         parts.forEach(seg => {
           if (!seg || seg === '.') return;
@@ -1539,9 +1635,16 @@ function getWasteExamples(fileId) {
         });
         return out.join('/');
       };
+      const relsPathOf_ = p => {
+        const clean = String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        const idx = clean.lastIndexOf('/');
+        if (idx === -1) return '_rels/' + clean + '.rels';
+        return clean.slice(0, idx) + '/_rels/' + clean.slice(idx + 1) + '.rels';
+      };
       const parseRels_ = xml => {
         const m = {};
-        const re = /<Relationship\b[^>]*>/gi;
+        if (!xml) return m;
+        const re = /<(?:\w+:)?Relationship\b[^>]*>/gi;
         let match;
         while ((match = re.exec(xml)) !== null) {
           const tag = match[0];
@@ -1552,19 +1655,38 @@ function getWasteExamples(fileId) {
         }
         return m;
       };
+      const blobToDataUrl_ = (imgBlob, mediaPath) => {
+        if (!imgBlob) return '';
+        const bytes = imgBlob.getBytes();
+        if (!bytes || !bytes.length) return '';
+        if (bytes.length > 4.5 * 1024 * 1024) {
+          debugNotes.push('Lewati 1 foto >4.5MB');
+          return '';
+        }
+        let mime = imgBlob.getContentType() || '';
+        if (!/^image\//i.test(mime)) {
+          const ext = String(mediaPath || '').split('.').pop().toLowerCase();
+          mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : ext === 'bmp' ? 'image/bmp' : 'image/jpeg';
+        }
+        return 'data:' + mime + ';base64,' + Utilities.base64Encode(bytes);
+      };
+      const numTag_ = (xml, tag) => {
+        const m = String(xml || '').match(new RegExp('<(?:\\w+:)?' + tag + '>\\s*(-?\\d+)\\s*<\\/(?:\\w+:)?' + tag + '>', 'i'));
+        return m ? parseInt(m[1], 10) : null;
+      };
 
       // Temukan worksheet target berdasarkan nama sheet
       const wbXml = getXml_('xl/workbook.xml');
       const wbRels = parseRels_(getXml_('xl/_rels/workbook.xml.rels'));
-      const shRe = /<sheet\b[^>]*>/gi;
+      const shRe = /<(?:\w+:)?sheet\b[^>]*>/gi;
       let targetSheetPath = '';
       let sm;
       while ((sm = shRe.exec(wbXml)) !== null) {
         const tag = sm[0];
         const nm = tag.match(/\bname=["']([^"']+)["']/i);
-        const rid = tag.match(/\br:id=["']([^"']+)["']/i);
+        const rid = tag.match(/\b(?:\w+:)?id=["']([^"']+)["']/i);
         if (nm && rid && wbRels[rid[1]]) {
-          const decoded = nm[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+          const decoded = nm[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
           if (decoded === sheetName || normalizeText_(decoded) === normalizeText_(sheetName)) {
             targetSheetPath = normPath_('xl/workbook.xml', wbRels[rid[1]].target);
             break;
@@ -1572,58 +1694,132 @@ function getWasteExamples(fileId) {
         }
       }
 
-      if (targetSheetPath) {
-        const shRelPath = targetSheetPath.replace(/^xl\/worksheets\//, 'xl/worksheets/_rels/') + '.rels';
-        const shRels = parseRels_(getXml_(shRelPath));
+      if (!targetSheetPath) {
+        debugNotes.push('Worksheet tidak ketemu di XLSX');
+      } else {
+        const shRels = parseRels_(getXml_(relsPathOf_(targetSheetPath)));
+
+        // 2a. Ekstrak floating images dari semua drawing yang terkait sheet Waste - Management
         const drawingPaths = Object.keys(shRels)
           .filter(id => /drawing/i.test(shRels[id].type) || /drawing/i.test(shRels[id].target))
           .map(id => normPath_(targetSheetPath, shRels[id].target));
 
+        const seenMediaOnRow = {};
         drawingPaths.forEach(dp => {
           const dXml = getXml_(dp);
           if (!dXml) return;
-          const dRelPath = dp.replace(/^xl\/drawings\//, 'xl/drawings/_rels/') + '.rels';
-          const dRels = parseRels_(getXml_(dRelPath));
-          const anchorRe = /<xdr:(?:twoCellAnchor|oneCellAnchor)\b[\s\S]*?<\/xdr:(?:twoCellAnchor|oneCellAnchor)>/gi;
+          const dRels = parseRels_(getXml_(relsPathOf_(dp)));
+          const anchorRe = /<(?:\w+:)?(twoCellAnchor|oneCellAnchor|absoluteAnchor)\b[\s\S]*?<\/(?:\w+:)?\1>/gi;
           let am;
           while ((am = anchorRe.exec(dXml)) !== null) {
             const blk = am[0];
-            const fromM = blk.match(/<xdr:from>([\s\S]*?)<\/xdr:from>/i);
+            const fromM = blk.match(/<(?:\w+:)?from>([\s\S]*?)<\/(?:\w+:)?from>/i);
+            const toM = blk.match(/<(?:\w+:)?to>([\s\S]*?)<\/(?:\w+:)?to>/i);
             if (!fromM) continue;
-            const colM = fromM[1].match(/<xdr:col>(\d+)<\/xdr:col>/i);
-            const colOffM = fromM[1].match(/<xdr:colOff>(\d+)<\/xdr:colOff>/i);
-            const rowM = fromM[1].match(/<xdr:row>(\d+)<\/xdr:row>/i);
-            if (!colM || !rowM) continue;
-            const col0 = parseInt(colM[1], 10); // 0-based: A=0 .. K=10
-            const row1 = parseInt(rowM[1], 10) + 1;
-            const colOff = colOffM ? parseInt(colOffM[1], 10) : 0;
-            // Filter gambar yang berada di Kolom K (toleransi J..L bila sedikit melebar)
-            if (col0 < 9 || col0 > 11) continue;
-            const blipM = blk.match(/<a:blip\b[^>]*r:embed=["']([^"']+)["']/i);
+            const fromCol = numTag_(fromM[1], 'col');
+            const fromRow = numTag_(fromM[1], 'row');
+            if (fromCol === null || fromRow === null) continue;
+            const fromColOff = numTag_(fromM[1], 'colOff') || 0;
+            const fromRowOff = numTag_(fromM[1], 'rowOff') || 0;
+            const toCol = toM ? numTag_(toM[1], 'col') : fromCol;
+
+            // Cek overlap tepat dengan Kolom K (0-based col=10), termasuk gambar yang sedikit melebar dari J ke K atau K ke L
+            const toColSafe = toCol === null ? fromCol : toCol;
+            const overlapsK = fromCol === 10 || (fromCol <= 10 && toColSafe >= 10);
+            if (!overlapsK) continue;
+
+            const blipM = blk.match(/<(?:\w+:)?blip\b[^>]*\b(?:\w+:)?embed=["']([^"']+)["']/i);
             if (!blipM || !dRels[blipM[1]]) continue;
             const mediaPath = normPath_(dp, dRels[blipM[1]].target);
-            const imgBlob = fileMap[mediaPath];
-            if (!imgBlob) continue;
-            const bytes = imgBlob.getBytes();
-            if (bytes.length > 2.5 * 1024 * 1024) continue; // hindari overload payload
-            let mime = imgBlob.getContentType() || '';
-            if (!/^image\//i.test(mime)) {
-              const ext = mediaPath.split('.').pop().toLowerCase();
-              mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
-            }
-            const src = 'data:' + mime + ';base64,' + Utilities.base64Encode(bytes);
-            if (!imgUrlRows[row1] || colOff > 0) {
-              blocks.push({ type: 'image', row: row1, colOff: colOff, src: src, rawUrl: '' });
-              extractedFromXlsx++;
-            }
+            const dedupKey = mediaPath + '|' + fromRow + '|' + fromCol + '|' + fromColOff + '|' + fromRowOff;
+            if (seenMediaOnRow[dedupKey]) continue;
+
+            const src = blobToDataUrl_(getBlob_(mediaPath), mediaPath);
+            if (!src) continue;
+            seenMediaOnRow[dedupKey] = true;
+            addImgBlock_(fromRow + 1, fromCol, fromColOff, fromRowOff, src, '');
+            extractedFromXlsx++;
           }
         });
+
+        // 2b. Ekstrak gambar in-cell modern (Google Sheets richData / metadata vm -> richValueRel -> media)
+        if (!extractedFromXlsx) {
+          const shXml = getXml_(targetSheetPath);
+          const metaXml = getXml_('xl/metadata.xml');
+          const rvXml = getXml_('xl/richData/rdrichvalue.xml');
+          const rvRelXml = getXml_('xl/richData/richValueRel.xml');
+          const rvRelRels = parseRels_(getXml_('xl/richData/_rels/richValueRel.xml.rels'));
+
+          if (shXml && rvRelXml && Object.keys(rvRelRels).length) {
+            const relOrder = [];
+            const relItemRe = /<(?:\w+:)?rel\b[^>]*\b(?:\w+:)?id=["']([^"']+)["']/gi;
+            let rm;
+            while ((rm = relItemRe.exec(rvRelXml)) !== null) relOrder.push(rm[1]);
+
+            const rvToRelIdx = [];
+            if (rvXml) {
+              const rvBlockRe = /<(?:\w+:)?rv\b[^>]*>([\s\S]*?)<\/(?:\w+:)?rv>/gi;
+              let rvm;
+              while ((rvm = rvBlockRe.exec(rvXml)) !== null) {
+                const vmMatch = rvm[1].match(/<(?:\w+:)?v>\s*(\d+)\s*<\/(?:\w+:)?v>/i);
+                rvToRelIdx.push(vmMatch ? parseInt(vmMatch[1], 10) : -1);
+              }
+            }
+
+            const vmToRvIdx = {};
+            if (metaXml) {
+              const valMetaSec = metaXml.match(/<(?:\w+:)?valueMetadata\b[^>]*>([\s\S]*?)<\/(?:\w+:)?valueMetadata>/i);
+              if (valMetaSec) {
+                const bkRe = /<(?:\w+:)?bk\b[^>]*>([\s\S]*?)<\/(?:\w+:)?bk>/gi;
+                let bm, bkIdx = 1;
+                while ((bm = bkRe.exec(valMetaSec[1])) !== null) {
+                  const rcM = bm[1].match(/<(?:\w+:)?rc\b[^>]*\bv=["'](\d+)["']/i);
+                  if (rcM) vmToRvIdx[String(bkIdx)] = parseInt(rcM[1], 10);
+                  bkIdx++;
+                }
+              }
+            }
+
+            const cellKRe = /<(?:\w+:)?c\b[^>]*\br=["']K(\d+)["'][^>]*>/gi;
+            let cm;
+            while ((cm = cellKRe.exec(shXml)) !== null) {
+              const rowNum = parseInt(cm[1], 10);
+              const vmM = cm[0].match(/\bvm=["'](\d+)["']/i);
+              if (!vmM) continue;
+              const rvIdx = vmToRvIdx[vmM[1]];
+              const relIdx = (rvIdx !== undefined && rvToRelIdx[rvIdx] !== undefined) ? rvToRelIdx[rvIdx] : -1;
+              const rId = relIdx >= 0 ? relOrder[relIdx] : '';
+              if (!rId || !rvRelRels[rId]) continue;
+              const mediaPath = normPath_('xl/richData/richValueRel.xml', rvRelRels[rId].target);
+              const src = blobToDataUrl_(getBlob_(mediaPath), mediaPath);
+              if (src) {
+                addImgBlock_(rowNum, 10, 0, 0, src, '');
+                extractedFromXlsx++;
+              }
+            }
+          }
+        }
+
+        if (!extractedFromXlsx && drawingPaths.length === 0) {
+          debugNotes.push('Tidak ada XML drawing/media pada sheet');
+        } else if (!extractedFromXlsx && !blocks.some(b => b.type === 'image')) {
+          debugNotes.push('Drawing ditemukan (' + drawingPaths.length + ') tapi tidak ada gambar pada Kolom K');
+        }
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    debugNotes.push(String(e && e.message ? e.message : e).slice(0, 120));
+  }
 
-  // Urutkan sesuai posisi asli Kolom K (atas ke bawah, lalu kiri ke kanan)
-  blocks.sort((a, b) => (a.row - b.row) || (a.colOff - b.colOff));
+  // Urutkan sesuai posisi asli Kolom K (atas ke bawah, header selalu di atas foto jika satu baris, lalu kiri ke kanan)
+  const typeRank_ = t => t === 'header' ? -1 : t === 'image' ? 0 : t === 'text' ? 1 : 2;
+  blocks.sort((a, b) =>
+    (a.row - b.row) ||
+    (typeRank_(a.type) - typeRank_(b.type)) ||
+    ((a.rowOff || 0) - (b.rowOff || 0)) ||
+    ((a.col0 || 0) - (b.col0 || 0)) ||
+    ((a.colOff || 0) - (b.colOff || 0))
+  );
 
   // Kelompokkan gambar yang bersebelahan/berurutan di bagian yang sama agar rapi seperti grid di Sheet
   const grouped = [];
@@ -1640,7 +1836,15 @@ function getWasteExamples(fileId) {
     }
   });
 
-  return { ok: true, sheetUrl, blocks: grouped, hasImages: grouped.some(g => g.type === 'images') };
+  const hasImages = grouped.some(g => g.type === 'images');
+  return {
+    ok: true,
+    sheetUrl,
+    blocks: grouped,
+    hasImages,
+    extractedCount: extractedFromXlsx,
+    debugReason: hasImages ? '' : debugNotes.join(' · ')
+  };
 }
 
 /* Gambar diambil server, jadi tidak tergantung jaringan HP/PC */
